@@ -29,7 +29,7 @@ AIから離れて、静かに文章を書くための軽量なエディターで
 
 ## 作る
 
-Windows と Rust（`rustc`）が必要です。外部のクレートは使っていません。
+Windows と Rust（`rustc`）が必要です。外部のクレートは使っていません。初めて起動するときだけ Node（`node.exe`）も使います。
 
 ```powershell
 git clone https://github.com/morikawa976321/minimal-editor.git
@@ -41,6 +41,16 @@ pwsh -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1  # スタート�
 登録すると、Win キー → `minimal-editor` → Enter で開きます。登録しない場合は `ネイティブ版.vbs` を開きます。
 
 メモは `data/native-next/memos/<ID>.txt`（UTF-8 のテキスト）に保存されます。`data/` は Git の管理外です。
+
+## 更新する
+
+`build/` は Git の管理外なので、`git pull` だけではアプリは変わりません。pull の後に作り直し、開いているエディターを閉じてから開き直します。
+
+```powershell
+git pull
+pwsh -ExecutionPolicy Bypass -File scripts/build-native.ps1
+pwsh -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1  # スタートメニューのアイコンも更新する
+```
 
 ## 構成
 
