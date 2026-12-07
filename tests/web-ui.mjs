@@ -40,13 +40,20 @@ try{
   const insertionMs=performance.now()-t;
   await cdp('Input.imeSetComposition',{text:'へんかん',selectionStart:0,selectionEnd:4});
   assert.ok((await evaluate('document.querySelector("textarea").value')).endsWith('へんかん'));
+  await new Promise(r=>setTimeout(r,300));
+  assert.equal(fs.readFileSync(path.join(dir,'web.txt'),'utf8'),text,'composing text is not saved');
   await cdp('Input.insertText',{text:'変換'});
   await waitFor(()=>fs.readFileSync(path.join(dir,'web.txt'),'utf8')===text+'変換');
   const image=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(dir,'editor.png'),Buffer.from(image.data,'base64'));
   // The transient block is draggable, has no native arrows, and survives a held drag.
   await evaluate('document.querySelector("#editor").scrollTop=240');
   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#scroll-thumb")).visibility'),'hidden');
+  await cdp('Input.dispatchMouseEvent',{type:'mouseWheel',x:500,y:400,deltaX:0,deltaY:100});
   await waitFor(()=>evaluate('getComputedStyle(document.querySelector("#scroll-thumb")).visibility==="visible"'));
+  assert.equal(await evaluate('document.querySelector("#editor").scrollTop'),348);
+  await evaluate('document.querySelector("#editor").scrollTop=240');
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
   const thumb=await evaluate(`(()=>{const t=document.querySelector('#scroll-thumb'),r=t.getBoundingClientRect(),s=getComputedStyle(t);return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,radius:s.borderRadius,native:getComputedStyle(document.querySelector('#editor')).scrollbarWidth}})()`);
   assert.equal(thumb.width,20);assert.equal(thumb.radius,'2px');assert.equal(thumb.native,'none');
   await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:thumb.x,y:thumb.y});
@@ -137,11 +144,11 @@ try{
   await cdp('Input.insertText',{text:'保存失敗中'});expectedLive+='保存失敗中';
   await waitFor(()=>evaluate('document.querySelector("#state").textContent.startsWith("保存できません")'));
   await key('p','KeyP',2);await waitFor(()=>evaluate('!document.querySelector("#overlay").hidden'));
-  await evaluate('document.querySelectorAll(".memo")[0].click()');
+  await evaluate('document.querySelectorAll(".memo")[0].dispatchEvent(new PointerEvent("pointerdown",{button:0,bubbles:true}))');
   await new Promise(r=>setTimeout(r,150));
   assert.equal(await evaluate('document.querySelector("#editor").value'),expectedLive);
   assert.equal(await evaluate('document.querySelector("#overlay").hidden'),false);
-  await evaluate('window.fetch=window.testFetch;document.querySelectorAll(".memo")[0].click()');
+  await evaluate('window.fetch=window.testFetch;document.querySelectorAll(".memo")[0].dispatchEvent(new PointerEvent("pointerdown",{button:0,bubbles:true}))');
   await waitFor(()=>evaluate('document.querySelector("#overlay").hidden'));
   assert.equal(fs.readFileSync(path.join(dir,'web.txt'),'utf8'),expectedLive);
   assert.equal(await evaluate('document.querySelector("#editor").value'),'新しいメモ\n本文');
@@ -189,15 +196,16 @@ try{
   await waitFor(()=>evaluate('!window.__renamedReload&&document.querySelector("#editor")&&!document.querySelector("#editor").disabled'));
   await key('p','KeyP',2);await waitFor(()=>evaluate('!document.querySelector("#overlay").hidden'));
   assert.equal(await evaluate('document.querySelectorAll(".memo")[1].textContent'),'読書の記録');
-  await evaluate('document.querySelectorAll(".memo")[1].click()');
+  await evaluate('document.querySelectorAll(".memo")[1].dispatchEvent(new PointerEvent("pointerdown",{button:0,bubbles:true}))');
   await waitFor(()=>evaluate('document.querySelector("#overlay").hidden'));
   assert.equal(await evaluate('document.querySelector("#editor").value'),'新しいメモ\n本文');
   const getCatalog=async()=>await(await fetch(`http://127.0.0.1:${port}/api/memos`,{headers:{Authorization:'Bearer '+token}})).json();
+  assert.equal((await getCatalog()).memos.length,2,'the blank memo left behind is discarded');
   await key('p','KeyP',2);await waitFor(()=>evaluate('!document.querySelector("#overlay").hidden'));
   await key('Delete','Delete');
   await waitFor(()=>evaluate('!document.querySelector("#archive-toast").hidden'));
   assert.equal((await getCatalog()).archivedMemos[0].title,'読書の記録');
-  assert.equal(await evaluate('document.querySelector("#editor").value'),'');
+  assert.equal(await evaluate('document.querySelector("#editor").value'),expectedLive);
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#archive-toast")).animationName'),'none');
   const toastPosition=await evaluate(`(()=>{const t=document.querySelector('#archive-toast').getBoundingClientRect(),p=document.querySelector('#picker').getBoundingClientRect();return {top:t.top,bottom:p.bottom}})()`);
   assert.ok(toastPosition.top>toastPosition.bottom);
@@ -222,12 +230,12 @@ try{
 
   await waitFor(()=>evaluate('document.querySelector("#archive-toast").hidden'),10000);
   assert.equal(await evaluate(`[...document.querySelectorAll('.memo')].some(e=>e.textContent==='アーカイブ')`),false);
-  await key('P','KeyP',10);await waitFor(()=>evaluate('!document.querySelector("#archive-heading").hidden'));
+  await key('P','KeyP',10);await waitFor(()=>evaluate('document.querySelector("#picker-group").getAttribute("aria-label")==="アーカイブ"'));
   await key('P','KeyP',10);await waitFor(()=>evaluate('document.querySelector("#overlay").hidden'));
   await key('P','KeyP',10);await waitFor(()=>evaluate('!document.querySelector("#overlay").hidden'));
   await key('Escape','Escape');await waitFor(()=>evaluate('document.querySelector("#overlay").hidden'));
   await key('P','KeyP',10);await waitFor(()=>evaluate('!document.querySelector("#overlay").hidden'));
-  assert.equal(await evaluate('document.querySelector("#archive-heading").hidden'),false);
+  assert.equal(await evaluate('document.querySelector("#picker-group").getAttribute("aria-label")'),'アーカイブ');
   await key('ArrowDown','ArrowDown');await key('ArrowUp','ArrowUp');
   await key('Enter','Enter');
   await waitFor(async()=>(await getCatalog()).archivedMemos.length===0);
@@ -237,7 +245,7 @@ try{
   // All memos can be archived; the empty state survives reload and permits creation.
   while((await getCatalog()).memos.length){
     const before=(await getCatalog()).memos.length;
-    await evaluate(`document.querySelectorAll('.memo')[0].dispatchEvent(new PointerEvent('pointerenter'));document.querySelector('#memo-list').focus()`);
+    await evaluate(`document.querySelector('#memo-list').focus()`);
     await key('Delete','Delete');
     await waitFor(async()=>(await getCatalog()).memos.length===before-1);
     await waitFor(()=>evaluate('!document.querySelector("#editor").readOnly'));
@@ -251,8 +259,30 @@ try{
   assert.equal(await evaluate('document.querySelectorAll(".memo").length'),0);
   await key('n','KeyN',2);
   await waitFor(()=>evaluate('document.querySelector("#overlay").hidden&&!document.querySelector("#editor").disabled'));
-  assert.equal((await getCatalog()).archivedMemos.length,3);
+  assert.equal((await getCatalog()).archivedMemos.length,2);
   stage('archive undo, expiry restore, lost response, all archived reload passed');
+  // A cleared body is not autosaved, is written on a normal close, and the memo is
+  // dropped (with its last draft kept in history) when left.
+  const memoFile=async()=>{const {lastId}=await getCatalog();return {id:lastId,file:path.join(dir,'memos',lastId+'.txt')}};
+  const clear=()=>evaluate('{const e=document.querySelector("#editor");e.focus();e.select();document.execCommand("delete")}');
+  const reload=async()=>{await evaluate('window.__old=true');await cdp('Page.reload');await waitFor(()=>evaluate('!window.__old&&document.querySelector("#editor")&&!document.querySelector("#editor").disabled'))};
+  const cleared=await memoFile();
+  await cdp('Input.insertText',{text:'消す前の下書き'});
+  await waitFor(()=>fs.readFileSync(cleared.file,'utf8')==='消す前の下書き');
+  await clear();await new Promise(r=>setTimeout(r,400));
+  assert.equal(fs.readFileSync(cleared.file,'utf8'),'消す前の下書き','blank text is not autosaved');
+  await reload();
+  await waitFor(()=>fs.readFileSync(cleared.file,'utf8')==='');
+  assert.equal(await evaluate('document.querySelector("#editor").value'),'');
+  assert.equal(await evaluate('document.querySelector("#state").textContent'),'');
+  await cdp('Input.insertText',{text:'捨てる下書き'});
+  await waitFor(()=>fs.readFileSync(cleared.file,'utf8')==='捨てる下書き');
+  await clear();await key('n','KeyN',2);
+  await waitFor(async()=>!fs.existsSync(cleared.file)&&(await memoFile()).id!==cleared.id);
+  const history=path.join(dir,'history',cleared.id);
+  assert.ok(fs.readdirSync(history).some(name=>fs.readFileSync(path.join(history,name),'utf8')==='捨てる下書き'));
+  assert.equal((await getCatalog()).memos.length,1);
+  stage('blank text and discard passed');
   await cdp('Page.navigate',{url:`http://127.0.0.1:${port}/?token=${token}`});
   await waitFor(()=>evaluate('!!document.querySelector(".best")'));
   await evaluate('document.querySelector(".best").click();document.querySelector(".reason button").click()');

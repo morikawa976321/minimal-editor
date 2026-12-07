@@ -20,7 +20,11 @@ export function durableWrite(file,text){
 }
 function fault(status,message){return Object.assign(Error(message),{status})}
 const validId=id=>typeof id==='string'&&(id==='legacy'||/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id));
-const validTitle=title=>typeof title==='string'&&title.length>0&&title.length<=200&&title===title.trim()&&!/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(title);
+const validTitle=title=>typeof title==='string'&&title.length>0&&[...title].length<=200&&title===title.trim()&&!/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(title);
+// Rules shared with the native edition (prototypes/native-next/store.rs): a memo
+// is blank when trimming leaves nothing, and only its first line names it.
+export const blank=text=>text.trim()==='';
+const derivedTitle=text=>text.split(/[\r\n]/,1)[0].trim().replace(/\p{Cc}/gu,'')||'無題';
 
 export function createMemoStore(dataDir,{now=Date.now}={}){
   const indexFile=path.join(dataDir,'index.json'),cache=new Map(),checkpoints=new Map();
@@ -54,14 +58,15 @@ export function createMemoStore(dataDir,{now=Date.now}={}){
       ids.add(memo.id);
     }
     const active=value.memos.filter(m=>!m.archived);
-    if(!ids.has('legacy')||(active.length?!active.some(m=>m.id===value.lastId):value.lastId!==null))throw Error('Invalid memo index');
+    // 'legacy' can be discarded like any other blank memo, so it is not required.
+    if((active.length?!active.some(m=>m.id===value.lastId):value.lastId!==null))throw Error('Invalid memo index');
     index=value;indexRaw=raw;
   }
   function requireMemo(id){ensureIndex();if(!validId(id)||!index.memos.some(m=>m.id===id))throw fault(404,'Memo not found')}
   function requireActive(id){requireMemo(id);if(index.memos.find(m=>m.id===id).archived)throw fault(409,'Memo is archived')}
   const newest=(a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||a.id.localeCompare(b.id);
   function catalog(value){
-    const all=value.memos.map(m=>{const text=get(m.id).text;return {...m,title:m.title??(text.split(/\r?\n/).find(line=>line.trim())?.trim().slice(0,80)||'無題')}}).sort(newest);
+    const all=value.memos.map(m=>{const text=get(m.id).text;return {...m,title:m.title??derivedTitle(text)}}).sort(newest);
     return {lastId:value.lastId,memos:all.filter(m=>!m.archived),archivedMemos:all.filter(m=>m.archived)};
   }
   function get(id){
@@ -72,6 +77,9 @@ export function createMemoStore(dataDir,{now=Date.now}={}){
   function checkpoint(id,text){
     const time=now(),previous=checkpoints.get(id);
     if(previous!==undefined&&time-previous<60000)return;
+    keep(id,text,time);checkpoints.set(id,time);
+  }
+  function keep(id,text,time){
     const directory=path.join(dataDir,'history',id);fs.mkdirSync(directory,{recursive:true});
     const file=path.join(directory,`${time}-${hash(text)}.txt`);
     if(fs.existsSync(file)){
@@ -79,7 +87,6 @@ export function createMemoStore(dataDir,{now=Date.now}={}){
       const fd=fs.openSync(file,'r+');try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
     }
     else{const fd=fs.openSync(file,'wx');try{fs.writeFileSync(fd,text,'utf8');fs.fsyncSync(fd)}finally{fs.closeSync(fd)}}
-    checkpoints.set(id,time);
   }
   return {
     get,
@@ -113,7 +120,23 @@ export function createMemoStore(dataDir,{now=Date.now}={}){
       persist({...index,lastId:index.lastId??id,memos:[...index.memos,{id,createdAt:new Date(now()).toISOString()}]});
       return get(id);
     },
-    activate(id){requireActive(id);get(id);if(index.lastId!==id)persist({...index,lastId:id})},
+    // `discard` is the memo being left with a blank screen. Selecting the target and
+    // removing it are one index update. An unknown id means a retried request.
+    activate(id,discard){
+      requireActive(id);get(id);
+      if(discard==null||discard===id||!index.memos.some(m=>m.id===discard)){
+        if(index.lastId!==id)persist({...index,lastId:id});return;
+      }
+      if(discard!==index.lastId)throw fault(409,'Active memo changed');
+      const {text}=get(discard),file=fileFor(discard);
+      if(readText(file)!==text)throw fault(409,'File changed outside editor; original retained');
+      // Blank text is not autosaved, so the disk may still hold the cleared draft.
+      // Keep it regardless of the history interval before the file goes away.
+      if(!blank(text))keep(discard,text,now());
+      persist({...index,lastId:id,memos:index.memos.filter(m=>m.id!==discard)});
+      cache.delete(discard);checkpoints.delete(discard);
+      try{fs.rmSync(file)}catch{} // An unlisted file is harmless.
+    },
     save(id,body){
       if(typeof body.text!=='string')throw fault(400,'Text required');
       requireActive(id);

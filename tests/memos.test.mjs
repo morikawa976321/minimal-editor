@@ -85,7 +85,7 @@ test('memo persistence, legacy preservation, conflicts, last opened, and HTTP au
   const api=(route,method='GET',body)=>fetch(`http://127.0.0.1:${port}/api/${route}`,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Connection:'close'},body:body===undefined?undefined:JSON.stringify(body)});
   await start();
   try{
-    assert.equal((await(await api('status')).json()).protocol,4);
+    assert.equal((await(await api('status')).json()).protocol,5);
     const list=await(await api('memos')).json();assert.equal(list.lastId,'legacy');assert.equal(list.memos[0].title,'元の本文');
     assert.equal(fs.readFileSync(path.join(dataDir,'web.txt'),'utf8'),'元の本文');assert.equal(fs.readFileSync(path.join(dataDir,'web.txt.bak'),'utf8'),'前の本文');
     assert.equal((await api('memos','POST',{})).status,409);
@@ -153,6 +153,35 @@ test('malformed or externally changed index and failed checkpoint cannot overwri
   assert.throws(()=>store.create(),/outside editor/);
   assert.throws(()=>store.rename('legacy','change'),/outside editor/);
   assert.equal(fs.readFileSync(path.join(dataDir,'web.txt'),'utf8'),'keep');
+});
+
+test('only the first line names a memo, in full, unless it was renamed by hand',()=>{
+  const dataDir=directory(),store=createMemoStore(dataDir);
+  const title=text=>{const {revision}=store.get('legacy');store.save('legacy',{revision,text});return store.list().memos[0].title};
+  assert.equal(title('  見出し\tの行  \r\n二行目'),'見出しの行');
+  assert.equal(title('\n二行目は使わない'),'無題');
+  assert.equal(title('長'.repeat(120)),'長'.repeat(120));
+  store.rename('legacy','𠮷'.repeat(200));assert.equal(title('別の本文'),'𠮷'.repeat(200));
+  assert.throws(()=>store.rename('legacy','𠮷'.repeat(201)),{status:400});
+});
+
+test('leaving a blank memo removes it and keeps any draft the disk still held',()=>{
+  const dataDir=directory();let store=createMemoStore(dataDir);
+  const old=store.get('legacy');store.save(old.id,{revision:old.revision,text:'earlier'});
+  const first=store.get(old.id);store.save(old.id,{revision:first.revision,text:'cleared on screen, still on disk'});
+  const next=store.create(),other=store.create();
+  // Only the memo currently open can be discarded.
+  assert.throws(()=>store.activate(next.id,other.id),{status:409});
+  assert.ok(fs.existsSync(path.join(dataDir,'memos',other.id+'.txt')));
+  store.activate(next.id,'legacy');
+  assert.equal(fs.existsSync(path.join(dataDir,'web.txt')),false);
+  const history=path.join(dataDir,'history/legacy');
+  assert.ok(fs.readdirSync(history).some(name=>fs.readFileSync(path.join(history,name),'utf8')==='cleared on screen, still on disk'),'draft kept inside the history interval');
+  // A repeated request after a lost response changes nothing.
+  store.activate(next.id,'legacy');
+  store=createMemoStore(dataDir);
+  assert.deepEqual(store.list().memos.map(m=>m.id).sort(),[next.id,other.id].sort());
+  assert.equal(store.list().lastId,next.id);
 });
 
 test('persisted manual titles are validated before use',()=>{

@@ -40,7 +40,6 @@ export function seedNative(sourceDir=path.join(root,'data'),targetDir=path.join(
     const text=!fs.existsSync(indexFile)&&!fs.existsSync(file)?'':read(file);
     return {...memo,id:'web-'+memo.id,text,created:Math.max(0,Math.floor(Date.parse(memo.createdAt)))};
   });
-  if(!ids.has('legacy'))throw Error('Browser legacy memo missing');
   const active=memos.filter(m=>!m.archived);
   if(active.length?!active.some(m=>m.id==='web-'+index.lastId):index.lastId!==null)throw Error('Invalid browser active memo');
   // The browser may still be open. Reject observed changes. This is a best-effort

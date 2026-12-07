@@ -24,6 +24,10 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
     if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
     const url=new URL(req.url,`http://127.0.0.1:${port}`);
     if(req.method==='GET'&&url.pathname==='/health'){send(res,200,{app:'minimal-editor-v0',pid:process.pid});return}
+    if(req.method==='GET'&&url.pathname==='/icon.svg'){
+      let icon;try{icon=fs.readFileSync(path.join(root,'assets/minimal-editor.svg'))}catch{send(res,404,{error:'Not found'});return}
+      res.setHeader('Content-Type','image/svg+xml');res.end(icon);return
+    }
     if(req.method==='GET'&&url.pathname==='/editor'){
       res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,'prototypes/web/editor.html')));return
     }
@@ -35,7 +39,7 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
       const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4*1024*1024){send(res,413,{error:'Too large'});return}chunks.push(chunk)}
       const raw=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
       const body=raw?JSON.parse(raw):{};
-      if(url.pathname==='/api/status'&&req.method==='GET'){send(res,200,{app:'minimal-editor-v0',protocol:4});return}
+      if(url.pathname==='/api/status'&&req.method==='GET'){send(res,200,{app:'minimal-editor-v0',protocol:5});return}
       if(url.pathname==='/api/document'&&req.method==='GET'){
         const {text,revision}=memos.get('legacy');send(res,200,{text,revision});return
       }
@@ -61,9 +65,12 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
         if(url.pathname==='/api/memos')result=memos.create();
         else if(titleRoute)result=memos.rename(titleRoute[1],body.title);
         else if(archiveRoute)result=memos.archive(archiveRoute[1],body.archived);
-        else if(url.pathname==='/api/active'){memos.activate(body.id);result={}}
+        else if(url.pathname==='/api/active'){memos.activate(body.id,body.discard);result={}}
         else{result=memos.save(memoRoute?memoRoute[1]:'legacy',body);if(!memoRoute)result={revision:result.revision}}
-        leaseUntil=Date.now()+10000;send(res,200,result);return
+        leaseUntil=Date.now()+10000;
+        // The closing page writes and releases in one request so they cannot reorder.
+        if(memoRoute&&body.release===true)lease=null;
+        send(res,200,result);return
       }
       if(url.pathname==='/api/recovery'&&req.method==='POST'&&typeof body.text==='string'){
         memos.recover(body.text,body.memoId);send(res,200,{});return

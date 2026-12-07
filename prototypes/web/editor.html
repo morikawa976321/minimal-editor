@@ -1,59 +1,67 @@
 <!doctype html>
 <html lang="ja">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#202020">
+<link rel="icon" href="/icon.svg">
 <title>minimal-editor</title>
 <style>
+/* Behaviour, sizes and colours follow the native edition (prototypes/native-next/main.rs). */
 :root{color-scheme:dark;background:#202020;color:#dfdfdf;font-family:'Intel One Mono','BIZ UDGothic',monospace}
-body{margin:0}
-.editor-shell{position:relative;width:min(100%,1100px);margin:auto}
-textarea{scrollbar-width:none}
+body{margin:0;overflow:hidden}
+.editor-shell{position:relative;box-sizing:border-box;width:min(100%,1301px);height:100dvh;margin:auto;padding:60px 0 48px}
+textarea{display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0 48px;border:0;outline:0;resize:none;background:transparent;color:inherit;font:20px/36px 'Intel One Mono','BIZ UDGothic',monospace;tab-size:48px;scrollbar-width:none}
 textarea::-webkit-scrollbar{display:none}
-#scroll-thumb{position:absolute;right:4px;top:4px;width:20px;border:0;border-radius:2px;margin:0;padding:0;background:#777;visibility:hidden;touch-action:none;cursor:grab}
+textarea::selection{background:#414141;color:#dfdfdf}
+#scroll-thumb{position:absolute;right:4px;top:4px;width:20px;border:0;border-radius:2px;margin:0;padding:0;background:#777;visibility:hidden;touch-action:none}
 #scroll-thumb.visible{visibility:visible}
-#scroll-thumb:hover{background:#999}
-#scroll-thumb:active{background:#aaa;cursor:grabbing}
-textarea{display:block;box-sizing:border-box;width:min(100%,1100px);height:100dvh;margin:auto;padding:60px 48px 48px;border:0;outline:0;resize:none;background:transparent;color:inherit;font:20px/1.8 'Intel One Mono','BIZ UDGothic',monospace;letter-spacing:0.01em;tab-size:4;scrollbar-color:#666 #202020}
-textarea::selection{background:#555;color:#dfdfdf}
-#state{position:fixed;right:18px;top:12px;font:12px 'Intel One Mono','BIZ UDGothic',monospace;color:#b0b0b0}
-#state:empty,[hidden]{display:none!important}
-#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#0008;padding:24px}
+#scroll-thumb:hover,#scroll-thumb:active{background:#999}
+#state{position:fixed;right:18px;top:12px;font-size:20px;color:#b0b0b0}
+#state:empty,.title-error:empty,[hidden]{display:none!important}
+#overlay{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#161616;padding:24px;user-select:none}
 #picker-group{position:relative;width:min(560px,100%)}
-#picker{position:relative;box-sizing:border-box;width:100%;max-height:calc(100dvh - 180px);background:#292929;border-radius:8px;padding:52px 16px 16px;box-shadow:0 16px 64px #0006}
-#archive-heading{position:absolute;top:18px;left:32px;font-size:12px;color:#aaa}
-#archive-toast{position:absolute;top:calc(100% + 12px);left:0;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 20px;background:#303030;border-radius:4px;font-size:14px}
-#undo-archive{border:0;border-radius:4px;padding:8px 10px;min-height:40px;background:#4b4b4b}
-#undo-archive:hover{background:#585858}
-button{font:inherit;color:inherit;cursor:pointer}
-#memo-list{overflow:auto;max-height:calc(100dvh - 260px);outline:none;scrollbar-color:#666 #292929}
-.memo{display:block;width:100%;text-align:left;padding:12px 16px;border:0;border-radius:4px;background:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;line-height:1.5}
+#picker{box-sizing:border-box;background:#292929;border-radius:8px;padding:16px}
+#memo-list{overflow:hidden;outline:none}
+button{font:inherit;color:inherit}
+.memo{display:block;box-sizing:border-box;width:100%;height:48px;text-align:left;padding:12px 16px;border:0;border-radius:4px;background:transparent;white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:20px;line-height:24px}
 .memo[aria-selected="true"]{background:#414141}
-.memo:hover{background:#373737}
-.title-edit{box-sizing:border-box;background:#414141}
-.title-edit input{box-sizing:border-box;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;outline-offset:4px}
-.title-error{margin:8px 0 0;font-size:12px;white-space:normal;color:#dfb8a5}
-.memo:focus-visible{outline:1px solid #aaa;outline-offset:-2px}
-@media(max-width:600px){textarea{padding:36px 24px}}
+.title-edit input{display:block;box-sizing:border-box;width:100%;height:24px;padding:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;user-select:text}
+.title-edit input::selection{background:#686868}
+#below{position:absolute;top:100%;left:0;width:100%}
+.title-error{margin:8px 0 0;font-size:20px;color:#dfb8a5}
+#archive-toast{box-sizing:border-box;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 20px;background:#303030;border-radius:4px;font-size:20px}
+#undo-archive{border:0;border-radius:4px;padding:8px 10px;min-height:40px;background:#4b4b4b}
+#undo-archive:focus{outline:none;background:#686868}
+@media(max-width:600px){.editor-shell{padding-top:36px}textarea{padding:0 36px 0 24px}}
 </style>
 <span id="state" role="status" aria-live="polite"></span>
-<div class="editor-shell"><textarea id="editor" aria-label="本文" spellcheck="false" disabled></textarea><button id="scroll-thumb" type="button" aria-label="本文のスクロール位置をドラッグ" aria-controls="editor"></button></div>
+<div class="editor-shell"><textarea id="editor" aria-label="本文" spellcheck="false" writingsuggestions="false" autocomplete="off" autocorrect="off" autocapitalize="off" disabled></textarea><button id="scroll-thumb" type="button" tabindex="-1" aria-label="本文のスクロール位置をドラッグ" aria-controls="editor"></button></div>
 <div id="overlay" hidden>
  <div id="picker-group" role="dialog" aria-modal="true" aria-label="メモを切り替える">
   <section id="picker">
-    <span id="archive-heading" hidden>アーカイブ</span>
     <div id="memo-list" role="listbox" aria-label="メモ" tabindex="0"></div>
   </section>
-  <div id="archive-toast" role="status" hidden><span>アーカイブしました</span><button id="undo-archive" type="button">取り消す</button></div>
+  <div id="below">
+    <p class="title-error" role="alert"></p>
+    <div id="archive-toast" role="status" hidden><span>アーカイブしました</span><button id="undo-archive" type="button">取り消す</button></div>
+  </div>
  </div>
 </div>
 <script type="module">
 const token=location.hash.slice(1)||sessionStorage.getItem('token');
 if(token){sessionStorage.setItem('token',token);history.replaceState(null,'',location.pathname)}
 const editor=document.querySelector('#editor'),state=document.querySelector('#state');
+const overlay=document.querySelector('#overlay'),list=document.querySelector('#memo-list'),titleError=document.querySelector('.title-error');
+const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+const sessionId=crypto.randomUUID();
+let memoId='legacy',revision,lease,pending=null,unconfirmed=null,saveTask=null;
+let failed=false,ready=false,busy=false,leaseLost=false,notice='',composing=false,recovered=null;
+let choices=[],selected=0,position=null,renaming=null,pointerAt='';
+let catalog=null,archiveView=false,archiveOperation=null,archiveSending=false,undoId=null,toastTimer,toastHovered=false;
+const blank=text=>text.trim()==='';
 const scrollbar=(()=>{
-  const thumb=document.querySelector('#scroll-thumb');
+  const thumb=document.querySelector('#scroll-thumb'),shell=thumb.parentElement;
   let timer,drag=null,hover=false;
   function geometry(){
-    const track=Math.max(0,editor.clientHeight-8);
+    const track=Math.max(0,shell.clientHeight-8);
     const height=Math.min(track,Math.max(44,track*editor.clientHeight/Math.max(1,editor.scrollHeight)));
     return {height,travel:track-height,max:editor.scrollHeight-editor.clientHeight};
   }
@@ -62,48 +70,67 @@ const scrollbar=(()=>{
     thumb.style.top=(4+(g.max>0?editor.scrollTop/g.max*g.travel:0))+'px';
     if(g.max<=0)thumb.classList.remove('visible');
   }
-  function schedule(){clearTimeout(timer);timer=setTimeout(()=>{if(!drag&&!hover&&document.activeElement!==thumb)thumb.classList.remove('visible')},1500)}
-  editor.addEventListener('scroll',()=>{update();if(geometry().max>0)thumb.classList.add('visible');schedule()});
+  function schedule(){clearTimeout(timer);timer=setTimeout(()=>{if(!drag&&!hover)thumb.classList.remove('visible')},1500)}
+  // Shown only for the wheel, a thumb drag, or a key that moved the view; not for
+  // loading, restoring a position, resizing or selecting with the mouse.
+  function reveal(){update();if(geometry().max>0){thumb.classList.add('visible');schedule()}}
+  function reset(){clearTimeout(timer);thumb.classList.remove('visible');update()}
+  editor.addEventListener('scroll',update);
   editor.addEventListener('input',update);
+  editor.addEventListener('keydown',()=>{const before=editor.scrollTop;requestAnimationFrame(()=>{if(editor.scrollTop!==before)reveal()})});
   thumb.addEventListener('pointerenter',()=>{hover=true;clearTimeout(timer)});
   thumb.addEventListener('pointerleave',()=>{hover=false;schedule()});
   thumb.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();drag={y:event.clientY,top:editor.scrollTop};thumb.setPointerCapture(event.pointerId);clearTimeout(timer)});
   thumb.addEventListener('pointermove',event=>{if(!drag)return;const g=geometry();if(g.travel>0)editor.scrollTop=drag.top+(event.clientY-drag.y)*g.max/g.travel});
   function release(){drag=null;schedule()}
   for(const name of ['pointerup','pointercancel','lostpointercapture'])thumb.addEventListener(name,release);
-  thumb.addEventListener('blur',schedule);
-  thumb.addEventListener('keydown',event=>{
-    const steps={ArrowDown:36,ArrowUp:-36,PageDown:editor.clientHeight,PageUp:-editor.clientHeight};
-    if(event.key in steps){event.preventDefault();editor.scrollTop+=steps[event.key]}
-    else if(event.key==='Home'||event.key==='End'){event.preventDefault();editor.scrollTop=event.key==='Home'?0:editor.scrollHeight}
-  });
   new ResizeObserver(update).observe(editor);
-  return {update};
+  return {reveal,reset};
 })();
-const overlay=document.querySelector('#overlay'),list=document.querySelector('#memo-list');
-const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
-const sessionId=crypto.randomUUID();
-let memoId='legacy',revision,lease,pending=null,unconfirmed=null,saveTask=null;
-let failed=false,ready=false,busy=false,leaseLost=false,notice='';
-let choices=[],selected=0,position=null,renaming=null;
-let catalog=null,archiveView=false,archiveOperation=null,archiveSending=false,undoId=null,toastTimer,toastHovered=false;
+// One notch moves three 36px lines at once, anywhere in the window and also with
+// Ctrl held (there is no zoom). The list moves three rows and keeps its selection.
+window.addEventListener('wheel',event=>{
+  event.preventDefault();
+  const direction=Math.sign(event.deltaY);
+  if(!direction)return;
+  if(!overlay.hidden){if(!renaming)list.scrollTop+=direction*144;return}
+  editor.scrollTop+=event.deltaMode===2?direction*editor.clientHeight:event.deltaMode===1?event.deltaY*36:event.deltaY*1.08;
+  scrollbar.reveal();
+},{passive:false});
+// No context menu or drag and drop, and a click outside a text field never takes
+// the focus away from it.
+document.addEventListener('contextmenu',event=>event.preventDefault());
+document.addEventListener('mousedown',event=>{if(!event.target.closest('textarea,input'))event.preventDefault()});
+for(const name of ['dragstart','dragover','drop'])document.addEventListener(name,event=>{event.preventDefault();if(name==='dragover')event.dataTransfer.dropEffect='none'});
 const archiveToast=document.querySelector('#archive-toast'),undoButton=document.querySelector('#undo-archive');
 const journalKey=()=>`unsaved:${sessionId}:${memoId}`;
 function status(message=''){state.textContent=message||notice}
 function journal(){
-  try{localStorage.setItem(journalKey(),JSON.stringify({memoId,text:editor.value,revision}))}
-  catch{status('復元用コピーを保存できません · 閉じずに接続を確認してください')}
+  // A crash must never restore emptiness over a saved memo.
+  try{
+    if(blank(editor.value))localStorage.removeItem(journalKey());
+    else localStorage.setItem(journalKey(),JSON.stringify({memoId,text:editor.value,revision}));
+  }catch{status('復元用コピーを保存できません · 閉じずに接続を確認してください')}
 }
 async function api(route,method='GET',body){
   const response=await fetch('/api/'+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
   if(!response.ok){const error=Error(await response.text());error.status=response.status;throw error}
   return response.json();
 }
-function save(){
-  if(saveTask)return saveTask;
+// A failed save also leaves a copy on disk right away, once per content.
+function keepRecovery(id,text){
+  if(blank(text)||text===recovered)return;
+  recovered=text;
+  api('recovery','POST',{text,memoId:id}).catch(()=>{recovered=null});
+}
+// Blank text is held back: a blank memo is discarded when switching, and until
+// then the disk keeps the last draft. `allowBlank` is for archiving and renaming,
+// where the screen has to reach the disk first.
+function save(allowBlank=false){
+  if(saveTask)return saveTask.then(ok=>ok&&allowBlank&&pending!==null?save(true):ok);
   if(leaseLost)return Promise.resolve(false);
   saveTask=(async()=>{
-    while(pending!==null||unconfirmed){
+    while(unconfirmed||(pending!==null&&(allowBlank||!blank(pending)))){
       if(!unconfirmed){unconfirmed={id:memoId,body:{text:pending,revision,lease}};pending=null}
       try{
         const result=await api('memos/'+unconfirmed.id,'PUT',unconfirmed.body);
@@ -112,7 +139,8 @@ function save(){
         else journal();
         status();
       }catch(error){
-        failed=true;pending=editor.value;journal();
+        failed=true;if(!composing){pending=editor.value;journal()}
+        keepRecovery(unconfirmed.id,editor.value);
         status('保存できません · 本文はこの画面に残っています');return false;
       }
     }
@@ -120,11 +148,21 @@ function save(){
   })().finally(()=>{saveTask=null});
   return saveTask;
 }
-editor.addEventListener('input',()=>{pending=editor.value;journal();failed=false;void save()});
+// Nothing is written while the IME is still composing.
+function changed(){pending=editor.value;journal();failed=false;void save()}
+editor.addEventListener('compositionstart',()=>{composing=true});
+editor.addEventListener('compositionend',()=>{composing=false;changed()});
+editor.addEventListener('input',event=>{if(!composing&&!event.isComposing)changed()});
 window.addEventListener('beforeunload',event=>{
-  if(pending!==null||unconfirmed||saveTask||failed||busy){event.preventDefault();event.returnValue=''}
+  if(composing||(pending!==null&&!blank(pending))||unconfirmed||saveTask||failed||busy){event.preventDefault();event.returnValue=''}
 });
 setInterval(()=>{if(failed&&!busy&&!leaseLost)void save()},2000);
+// Opening a memo starts at the top, caret at the head, with no scrollbar.
+function load(memo){
+  memoId=memo?.id??null;revision=memo?.revision;editor.value=memo?.text??'';editor.disabled=!memo;
+  pending=null;unconfirmed=null;failed=false;position=null;
+  editor.setSelectionRange(0,0);editor.scrollTop=0;scrollbar.reset();
+}
 function rememberPosition(){position={start:editor.selectionStart,end:editor.selectionEnd,scroll:editor.scrollTop}}
 function closePicker(){
   if(busy)return;
@@ -132,17 +170,32 @@ function closePicker(){
   overlay.hidden=true;editor.focus();
   if(position){editor.setSelectionRange(position.start,position.end);editor.scrollTop=position.scroll}
 }
+// The panel takes the height it may use (one row's worth when empty); the list
+// inside shows whole rows only.
+function sizeList(){
+  const height=Math.min(32+48*Math.max(choices.length,1),Math.max(innerHeight-180,116));
+  list.parentElement.style.height=height+'px';
+  list.style.height=48*Math.floor((height-32)/48)+'px';
+}
 function renderList(){
-  list.replaceChildren();
+  list.replaceChildren();titleError.textContent='';
   choices.forEach((memo,index)=>{
     const row=document.createElement('button');row.type='button';row.className='memo';
     row.id='memo-option-'+index;row.tabIndex=-1;row.setAttribute('role','option');
     row.setAttribute('aria-selected',String(index===selected));row.textContent=memo.title;
-    row.addEventListener('pointerenter',()=>{if(!busy&&!renaming){selected=index;highlight()}});
-    row.addEventListener('click',()=>{if(!renaming)void selectChoice(memo)});list.append(row);
+    row.addEventListener('pointerdown',event=>{if(event.button===0&&!renaming)void selectChoice(memo)});list.append(row);
   });
-  highlight();
+  sizeList();highlight();
 }
+// Only a pointer that actually moved selects, so a list scrolling under a resting
+// pointer does not take the selection.
+list.addEventListener('pointermove',event=>{
+  const at=event.clientX+','+event.clientY,row=event.target.closest('.memo');
+  if(at===pointerAt)return;
+  pointerAt=at;
+  if(row&&!busy&&!renaming){selected=[...list.children].indexOf(row);highlight()}
+});
+window.addEventListener('resize',()=>{if(!overlay.hidden){sizeList();highlight()}});
 function cancelRename(){
   if(busy||!renaming)return;
   renaming=null;renderList();list.focus();
@@ -152,23 +205,23 @@ function beginRename(){
   const memo=choices[selected];if(!memo||memo.view!==undefined||archiveView)return;
   const row=document.createElement('div');row.className='memo title-edit';
   row.id='memo-option-'+selected;row.setAttribute('role','option');row.setAttribute('aria-selected','true');
-  const input=document.createElement('input');input.id='title-input';input.type='text';input.maxLength=200;
-  input.value=memo.title;input.setAttribute('aria-label','メモのタイトル');input.autocomplete='off';
-  const error=document.createElement('p');error.className='title-error';error.setAttribute('role','alert');
-  row.append(input,error);list.children[selected].replaceWith(row);
-  renaming={memo,input,error};input.focus();input.select();
+  const input=document.createElement('input');input.id='title-input';input.type='text';input.maxLength=400;
+  input.value=memo.title;input.setAttribute('aria-label','メモのタイトル');input.autocomplete='off';input.spellcheck=false;
+  row.append(input);list.children[selected].replaceWith(row);
+  renaming={memo,input};input.focus();input.select();
 }
 async function confirmRename(){
   if(busy||!renaming||leaseLost)return;
   const edit=renaming,title=edit.input.value.trim();
-  if(!title||title.length>200||/[\x00-\x1f\x7f]/.test(title)){
-    edit.error.textContent='タイトルを1〜200文字で入力してください';return;
+  if(!title||[...title].length>200||/[\x00-\x1f\x7f]/.test(title)){
+    titleError.textContent='タイトルを1〜200文字で入力してください';return;
   }
-  busy=true;edit.input.readOnly=true;edit.error.textContent='';
+  busy=true;edit.input.readOnly=true;titleError.textContent='';
   try{
+    if(!await save(true))throw Error('unsaved body');
     await api('memos/'+edit.memo.id+'/title','PUT',{lease,title});
     edit.memo.title=title;renaming=null;renderList();list.focus();
-  }catch{edit.error.textContent='変更を保存できません · Enterで再試行、Escで取消'}
+  }catch{titleError.textContent='変更を保存できません · Enterで再試行、Escで取消'}
   finally{busy=false;edit.input.readOnly=false;if(renaming)edit.input.focus()}
 }
 function highlight(){
@@ -180,6 +233,7 @@ async function openPicker(archived=false){
   if(!ready||busy||leaseLost)return;
   rememberPosition();busy=true;
   try{
+    await save(); // so the list names what is on screen
     catalog=await api('memos');archiveView=archived;hideToast();
     overlay.hidden=false;selected=0;fillChoices(memoId);list.focus();
   }catch{status('メモ一覧を開けません · 本文はこの画面に残っています')}
@@ -191,7 +245,6 @@ function fillChoices(preferredId){
     :catalog.memos;
   const preferred=preferredId?choices.findIndex(m=>m.id===preferredId):-1;
   selected=preferred>=0?preferred:Math.min(selected,choices.length-1);
-  document.querySelector('#archive-heading').hidden=!archiveView;
   document.querySelector('#picker-group').setAttribute('aria-label',archiveView?'アーカイブ':'メモを切り替える');
   list.setAttribute('aria-label',archiveView?'アーカイブ':'メモ');renderList();
 }
@@ -216,7 +269,8 @@ undoButton.addEventListener('click',()=>{if(undoId)void changeArchive(undoId,fal
 async function changeArchive(id,archived,{open=false}={}){
   if(!id||busy||leaseLost||renaming)return;
   busy=true;editor.readOnly=true;
-  if(!await save()){busy=false;editor.readOnly=leaseLost;return}
+  // Restoring in order to open is a switch, where a blank memo is discarded, not written.
+  if(!await save(!open)){busy=false;editor.readOnly=leaseLost;return}
   archiveOperation={id,archived,open};await runArchiveOperation();
 }
 async function runArchiveOperation(){
@@ -226,11 +280,7 @@ async function runArchiveOperation(){
     // Retry the same logical state after response loss; never guess that a mutation failed.
     const result=await api('memos/'+operation.id+'/archive','PUT',{lease,archived:operation.archived});
     catalog=result;
-    if((result.current?.id??null)!==memoId){
-      memoId=result.current?.id??null;revision=result.current?.revision;
-      editor.value=result.current?.text??'';editor.disabled=!result.current;
-      editor.scrollTop=0;editor.setSelectionRange(0,0);scrollbar.update();position=null;
-    }
+    if((result.current?.id??null)!==memoId)load(result.current);
     archiveOperation=null;busy=false;editor.readOnly=leaseLost;
     if(!operation.archived)archiveView=false;
     fillChoices(operation.archived?undefined:operation.id);list.focus();status();
@@ -245,24 +295,35 @@ setInterval(()=>{if(archiveOperation)void runArchiveOperation()},2000);
 async function switchMemo(id,{create=false}={}){
   if(!ready||busy||leaseLost)return;
   if(!create&&id===memoId){closePicker();return}
+  const discard=memoId!==null&&blank(editor.value)?memoId:null;
   busy=true;editor.readOnly=true;
   try{
     if(!await save())return;
     // Load the target completely before recording selection or replacing the textarea.
     const target=create?await api('memos','POST',{lease}):await api('memos/'+id);
-    await api('active','PUT',{lease,id:target.id});
-    memoId=target.id;revision=target.revision;editor.value=target.text;editor.disabled=false;scrollbar.update();
-    pending=null;unconfirmed=null;failed=false;position=null;
-    overlay.hidden=true;editor.scrollTop=0;editor.setSelectionRange(0,0);status();
+    await api('active','PUT',{lease,id:target.id,discard});
+    load(target);overlay.hidden=true;status();
   }catch{
     status(create?'新しいメモを開けません · 作成済みなら Ctrl+P の一覧から開けます':'切り替えられません · 元の本文を保持しています');
+    // The reply can be lost after the blank memo was already removed.
+    if(discard){try{
+      const latest=await api('memos');
+      if(!latest.memos.some(memo=>memo.id===discard)){load(await api('memos/'+latest.lastId));overlay.hidden=true}
+    }catch{}}
   }finally{
     busy=false;editor.readOnly=leaseLost;
     if(overlay.hidden)editor.focus();else list.focus();
   }
 }
-document.addEventListener('keydown',event=>{
-  if(event.isComposing||event.keyCode===229)return;
+// The browser would act on these (save page, find, reload, zoom, close, history)
+// while the native edition ignores them. Editing keys stay.
+const editingKeys=new Set(['a','c','x','v','z','y','control','shift','arrowleft','arrowright','arrowup','arrowdown','home','end','pageup','pagedown','backspace','delete','insert']);
+function browserKey(event){
+  if(/^F(1|3|5|7|12)$/.test(event.key))return true;
+  if(event.altKey)return event.key==='ArrowLeft'||event.key==='ArrowRight';
+  return event.ctrlKey&&!editingKeys.has(event.key.toLowerCase());
+}
+function appKey(event){
   const pickerKey=event.ctrlKey&&!event.altKey&&event.key.toLowerCase()==='p';
   if(!overlay.hidden&&(event.key==='Escape'||(pickerKey&&event.shiftKey===archiveView))){
     event.preventDefault();closePicker();return;
@@ -271,7 +332,7 @@ document.addEventListener('keydown',event=>{
     if(event.key==='Enter'){event.preventDefault();void confirmRename()}
     else if(event.key==='Tab'){
       event.preventDefault();renaming.input.focus();
-    }else if(event.ctrlKey&&['p','n','m'].includes(event.key.toLowerCase()))event.preventDefault();
+    }
     return;
   }
   if(!overlay.hidden&&event.ctrlKey&&!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='z'){
@@ -286,13 +347,19 @@ document.addEventListener('keydown',event=>{
   if(event.ctrlKey&&!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='n'){
     event.preventDefault();void switchMemo(null,{create:true});return;
   }
-  if(overlay.hidden)return;
+  if(overlay.hidden){
+    // As in the native edition, Tab types a tab and Ctrl+Enter breaks the line.
+    if(event.target===editor&&!event.altKey&&(event.key==='Tab'||(event.key==='Enter'&&event.ctrlKey))){
+      event.preventDefault();document.execCommand('insertText',false,event.key==='Tab'?'\t':'\n');
+    }
+    return;
+  }
+  if(['Home','End','PageUp','PageDown'].includes(event.key)||(event.key===' '&&document.activeElement!==undoButton)||(event.ctrlKey&&event.key.toLowerCase()==='a'))event.preventDefault();
   if(event.key==='Delete'&&!event.ctrlKey&&!event.altKey&&!event.shiftKey){
     event.preventDefault();const memo=choices[selected];
     if(event.repeat||document.activeElement===undoButton)return;
     if(!archiveView&&memo?.id)void changeArchive(memo.id,true);return;
   }
-  if(event.key==='Escape'){event.preventDefault();closePicker()}
   if(event.key==='ArrowDown'||event.key==='ArrowUp'){
     event.preventDefault();if(busy)return;
     selected=Math.max(0,Math.min(choices.length-1,selected+(event.key==='ArrowDown'?1:-1)));highlight();list.focus();
@@ -304,6 +371,11 @@ document.addEventListener('keydown',event=>{
     event.preventDefault();const targets=[list,...(!archiveToast.hidden?[undoButton]:[])];
     const index=targets.indexOf(document.activeElement);targets[(index+(event.shiftKey?-1:1)+targets.length)%targets.length].focus();
   }
+}
+document.addEventListener('keydown',event=>{
+  if(event.isComposing||event.keyCode===229)return;
+  if(browserKey(event))event.preventDefault();
+  appKey(event);
 });
 async function recoverJournals(){
   const entries=[];
@@ -330,7 +402,7 @@ async function recoverJournals(){
 }
 try{
   const service=await api('status');
-  if(service.protocol!==4)throw Object.assign(Error(),{outdated:true});
+  if(service.protocol!==5)throw Object.assign(Error(),{outdated:true});
   lease=(await api('lease','POST')).lease;
   setInterval(async()=>{
     if(leaseLost)return;
@@ -341,12 +413,14 @@ try{
     }
   },3000);
   await recoverJournals();
-  catalog=await api('memos');const current=catalog.lastId?await api('memos/'+catalog.lastId):null;
-  memoId=current?.id??null;revision=current?.revision;editor.value=current?.text??'';scrollbar.update();
-  editor.disabled=!current;ready=true;editor.focus();status();
+  catalog=await api('memos');load(catalog.lastId?await api('memos/'+catalog.lastId):null);
+  ready=true;editor.focus();status();
 }catch(error){status(error.outdated?'更新のため、すべての minimal-editor を閉じて開き直してください':'開けません · すでに開いている画面がないか確認してください')}
 window.addEventListener('pagehide',()=>{
-  if(lease)fetch('/api/lease',{method:'DELETE',headers,body:JSON.stringify({lease}),keepalive:true}).catch(()=>{});
+  if(!lease)return;
+  // A cleared memo is written on closing, with the lease released by the same request.
+  const flush=!leaseLost&&memoId!==null&&pending!==null&&blank(pending)&&!unconfirmed&&!saveTask;
+  fetch(flush?'/api/memos/'+memoId:'/api/lease',{method:flush?'PUT':'DELETE',headers,body:JSON.stringify(flush?{text:pending,revision,lease,release:true}:{lease}),keepalive:true}).catch(()=>{});
 });
 </script>
 </html>
