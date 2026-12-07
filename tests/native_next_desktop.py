@@ -275,13 +275,13 @@ def child(folder, desktop):
         # Exercise the real Node launcher with isolated data. Its GUI child
         # must remain visible despite the launch helper's hidden console.
         launch_app = folder / "launcher-app"
-        for relative in ("ネイティブ版.vbs", "scripts/app.vbs", "scripts/native-app.vbs", "scripts/launch-native.mjs", "scripts/seed-native.mjs", "build/native-next.exe"):
+        for relative in ("ネイティブ版.vbs", "scripts/native-app.vbs", "scripts/launch-native.mjs", "scripts/seed-native.mjs", "build/native-next.exe"):
             target = launch_app / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(exe if relative == "build/native-next.exe" else gui.ROOT / relative, target)
         shutil.copytree(source, launch_app / "data")
         def launcher():
-            subprocess.run(["wscript.exe", str(launch_app / "scripts/app.vbs")], check=True, capture_output=True,
+            subprocess.run(["wscript.exe", str(launch_app / "ネイティブ版.vbs")], check=True, capture_output=True,
                            creationflags=subprocess.CREATE_NO_WINDOW, timeout=10)
         def launched_windows():
             return [w for w in gui.windows() if w["class"].startswith("MinimalEditorNext-")]

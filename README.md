@@ -1,6 +1,6 @@
 # minimal-editor
 
-AIから離れて、静かに文章を書くための軽量なエディターです。Windows 用のネイティブアプリです。
+AIから離れて、静かに文章を書くための軽量なエディターです。Windows 用で、Edge のアプリウィンドウ（タブもアドレスバーも無い独立した窓）で開きます。
 
 ![minimal-editor の画面](docs/images/readme-screen.jpg)
 
@@ -10,7 +10,7 @@ AIから離れて、静かに文章を書くための軽量なエディターで
 
 ## できること
 
-- **自動保存**：入力するたびに保存し、手動で保存する操作はありません。保存は別スレッドで行うので、保存中も入力が止まりません。IME で変換している間は保存を待ち、確定してから保存します
+- **自動保存**：入力するたびに保存し、手動で保存する操作はありません。保存は裏で行うので、保存中も入力が止まりません。IME で変換している間は保存を待ち、確定してから保存します
 - **複数のメモ**：名前は1行目から自動で付きます
 
 | キー | 動作 |
@@ -27,41 +27,34 @@ AIから離れて、静かに文章を書くための軽量なエディターで
 
 ![メモの一覧](docs/images/readme-picker.jpg)
 
-## 作る
+## 使う
 
-Windows と Rust（`rustc`）が必要です。外部のクレートは使っていません。初めて起動するときだけ Node（`node.exe`）も使います。
+Windows と Node（`node.exe`）、PowerShell 7（`pwsh`）、Edge が必要です。外部のパッケージは使っていないので、構築の手順はありません。
 
 ```powershell
 git clone https://github.com/morikawa976321/minimal-editor.git
 cd minimal-editor
-pwsh -ExecutionPolicy Bypass -File scripts/build-native.ps1     # build/native-next.exe ができる
 pwsh -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1  # スタートメニューに登録（任意）
 ```
 
-登録すると、Win キー → `minimal-editor` → Enter で開きます。登録しない場合は `ネイティブ版.vbs` を開きます。
+登録すると、Win キー → `minimal-editor` → Enter で開きます。登録しない場合は `ブラウザ版.vbs` を開きます。
 
-メモは `data/native-next/memos/<ID>.txt`（UTF-8 のテキスト）に保存されます。`data/` は Git の管理外です。
+メモは `data/memos/<ID>.txt`（最初の1件は `data/web.txt`）に UTF-8 のテキストで保存されます。`data/` は Git の管理外です。
 
 ## 更新する
 
-`build/` は Git の管理外なので、`git pull` だけではアプリは変わりません。pull の後に作り直し、開いているエディターを閉じてから開き直します。
-
-```powershell
-git pull
-pwsh -ExecutionPolicy Bypass -File scripts/build-native.ps1
-pwsh -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1  # スタートメニューのアイコンも更新する
-```
+`git pull` の後、開いているエディターを閉じてから開き直します。
 
 ## 構成
 
-Rust と Win32 API（Rich Edit コントロール）で書いています。採用版のソースは `prototypes/native-next/` です。
+画面は1枚の HTML（`prototypes/web/editor.html`）、保存は 127.0.0.1 だけで待ち受ける小さな Node のサーバー（`scripts/server.mjs`）です。
 
-試作の段階では複数の方式を並べて作り、実際に使い比べてから1つに決めました。比べた残りの版も残しています。
+試作の段階では複数の方式を並べて作り、使い比べました。比べた残りの版も残しています。
 
 | 版 | 方式 |
 |---|---|
-| 採用版 | Rust + Win32 Rich Edit |
-| A | ブラウザ（HTML の textarea を Edge のアプリウィンドウで開く） |
+| 既定 | ブラウザ（HTML の textarea を Edge のアプリウィンドウで開く） |
+| ネイティブ（更新停止） | Rust + Win32 Rich Edit |
 | B | Rust + Win32 EDIT |
 | C | Python + Tk |
 
