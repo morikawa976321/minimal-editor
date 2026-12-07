@@ -39,6 +39,8 @@ pwsh -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1  # スタート�
 
 登録すると、Win キー → `minimal-editor` → Enter で開きます。登録しない場合は `ブラウザ版.vbs` を開きます。
 
+Rust があれば `pwsh -ExecutionPolicy Bypass -File scripts/build-launcher.ps1` で小さなランチャー（`build/launcher.exe`）を作れます。起動が約1.7秒から約0.4秒（すでに開いている窓を前に出すだけなら約1.1秒から約0.1秒）になります。作らなくても動きます（PowerShell 経由で起動し、遅いだけ）。
+
 メモは `data/memos/<ID>.txt`（最初の1件は `data/web.txt`）に UTF-8 のテキストで保存されます。`data/` は Git の管理外です。
 
 ## 更新する

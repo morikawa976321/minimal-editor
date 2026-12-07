@@ -1,7 +1,10 @@
 """Test the real Windows app launcher on a private desktop, never displayed.
 
-Only an isolated copy of the app and its dedicated profile are opened. The parent
+Only isolated copies of the app and their dedicated profiles are opened. The parent
 owns a kill-on-close job containing every descendant. No SwitchDesktop exists.
+Two routes are covered: the PowerShell route (no build/launcher.exe, as after a clone)
+and the build/launcher.exe route that scripts/app.vbs prefers (build it first with
+scripts/build-launcher.ps1).
 """
 import ctypes as C
 from ctypes import wintypes as W
@@ -18,6 +21,144 @@ import urllib.request
 import gui_desktop as gui
 
 ROOT = gui.ROOT
+ROUTE_FILES = ("scripts/app.vbs", "scripts/server.mjs", "scripts/memo-store.mjs", "prototypes/web/editor.html")
+POWERSHELL_FILES = ("scripts/launch-editor.ps1", "scripts/focus-editor.ps1", "scripts/bootstrap.mjs",
+                    "scripts/upgrade-server.ps1")
+# A running server of an older protocol, as left behind by a previous version.
+OLD_SERVER = (
+    "import http from 'node:http';import fs from 'node:fs';import path from 'node:path';"
+    "import{fileURLToPath}from'node:url';\n"
+    "const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');\n"
+    "const c=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json')));\n"
+    "http.createServer((q,s)=>{s.setHeader('Content-Type','application/json');"
+    "s.end(JSON.stringify(q.url==='/health'?{app:'minimal-editor-v0',pid:process.pid}:"
+    "{app:'minimal-editor-v0',protocol:4}))}).listen(c.port,'127.0.0.1')\n")
+
+
+def make_tree(folder, name, port, powershell=False, launcher=False, token=None):
+    """An isolated copy of the app: own port, own Edge profile (.work/edge-profile), own data."""
+    tree = folder / name
+    files = list(ROUTE_FILES) + (list(POWERSHELL_FILES) if powershell else [])
+    if launcher:
+        assert (ROOT / "build/launcher.exe").is_file(), "Build first: pwsh scripts/build-launcher.ps1"
+        files.append("build/launcher.exe")
+    for relative in files:
+        target = tree / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, target)
+    (tree / ".work").mkdir()
+    (tree / "data").mkdir()
+    (tree / "data/web.txt").write_text("isolated draft", encoding="utf-8")
+    (tree / ".work/server.json").write_text(json.dumps({"port": port, "token": token or "edge-desktop-" + name}),
+                                            encoding="utf-8")
+    return tree
+
+
+def server_pid(port):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1) as response:
+            return json.load(response)["pid"]
+    except OSError:
+        return None
+
+
+def stop_server(port):
+    pid = server_pid(port)
+    if pid:
+        subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def start_app(tree):
+    """The real Start-menu entry point, hidden."""
+    return subprocess.Popen(["wscript.exe", str(tree / "scripts/app.vbs")], creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def finish(process, seconds=40):
+    until = time.monotonic() + seconds
+    while process.poll() is None:
+        assert not gui.console_windows_visible(), "A console window appeared during launch"
+        assert time.monotonic() < until, "launch did not finish"
+        time.sleep(0.01)
+    return process.returncode
+
+
+def close_editors(profiles):
+    for hwnd, _ in gui.edge_editor_windows():
+        gui.post_message(hwnd, 0x0010, 0, 0)
+    gui.eventually(lambda: not gui.edge_editor_windows(), "Owned editor windows did not close")
+    for profile in profiles:
+        gui.eventually(lambda: gui.edge_process_count(profile) == 0, "Edge did not exit", seconds=20)
+
+
+def launcher_routes(folder):
+    """build/launcher.exe: concurrency, restore, profile isolation, protocol upgrade, failure report."""
+    node = shutil.which("node")
+    trees = {"exe-app": 43131, "other-app": 43132, "upgrade-app": 43133, "fail-app": 43134}
+    # A space in the path exercises quoting through VBS, launcher.exe, node and Edge's arguments.
+    app = make_tree(folder, "exe app", 43131, launcher=True, token="edge-desktop-exe-app")
+    other = make_tree(folder, "other-app", 43132, launcher=True)
+    profiles = [str(app / ".work/edge-profile"), str(other / ".work/edge-profile")]
+    old = None
+    try:
+        # Cold start, two launches at once: one window. (These trees have no PowerShell scripts,
+        # so a silent fall-back to the PowerShell route would fail here.)
+        launches = [start_app(app), start_app(app)]
+        assert [finish(p) for p in launches] == [0, 0]
+        time.sleep(1.5)  # a duplicate window would have appeared by now
+        windows = gui.edge_editor_windows()
+        assert len(windows) == 1, windows
+        handle = windows[0][0]
+        assert server_pid(43131), "The launcher did not start the server"
+        assert not (app / ".work/launch.log").exists()
+        # A minimized window is restored, not duplicated.
+        gui.show_window(handle, 6)
+        gui.eventually(lambda: gui.iconic(handle), "Owned test window did not minimize")
+        assert finish(start_app(app)) == 0
+        gui.eventually(lambda: not gui.iconic(handle), "Launcher did not restore the minimized window")
+        assert [w[0] for w in gui.edge_editor_windows()] == [handle]
+        # Another tree's window (same title, different profile) is not ours: it opens its own.
+        assert finish(start_app(other)) == 0
+        assert len(gui.edge_editor_windows()) == 2, gui.edge_editor_windows()
+        assert handle in [w[0] for w in gui.edge_editor_windows()]
+        close_editors(profiles)
+        # A leftover server of an older protocol with no window is replaced (via the PowerShell route).
+        upgrade = make_tree(folder, "upgrade-app", 43133, powershell=True, launcher=True)
+        profiles.append(str(upgrade / ".work/edge-profile"))
+        real = (upgrade / "scripts/server.mjs").read_text(encoding="utf-8")
+        (upgrade / "scripts/server.mjs").write_text(OLD_SERVER, encoding="utf-8")
+        old = subprocess.Popen([node, str(upgrade / "scripts/server.mjs")], creationflags=subprocess.CREATE_NO_WINDOW,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        gui.eventually(lambda: server_pid(43133) == old.pid, "Old-protocol server did not start")
+        (upgrade / "scripts/server.mjs").write_text(real, encoding="utf-8")
+        assert finish(start_app(upgrade)) == 0
+        assert old.wait(timeout=10) is not None
+        assert server_pid(43133) not in (None, old.pid), "Old server was not replaced"
+        request = urllib.request.Request("http://127.0.0.1:43133/api/status",
+                                         headers={"Authorization": "Bearer edge-desktop-upgrade-app"})
+        with urllib.request.urlopen(request, timeout=3) as response:
+            assert json.load(response)["protocol"] == 5
+        assert len(gui.edge_editor_windows()) == 1
+        close_editors(profiles)
+        # A server that cannot start: the user sees a message box and .work/launch.log has the reason.
+        broken = make_tree(folder, "fail-app", 43134, launcher=True)
+        (broken / "scripts/server.mjs").write_text("throw new Error('boom-for-test');\n", encoding="utf-8")
+        failing = start_app(broken)
+        dialog = gui.eventually(lambda: next((w for w in gui.windows() if w["class"] == "#32770" and w["visible"]), None),
+                                "No message box for a failed launch", seconds=20)
+        gui.checked(gui.post_message(dialog["hwnd"], 0x0010, 0, 0))
+        assert finish(failing) == 1
+        assert "Local server failed" in (broken / ".work/launch.log").read_text(encoding="utf-8")
+        assert "boom-for-test" in (broken / ".work/server.log").read_text(encoding="utf-8")
+        assert not gui.edge_editor_windows() and not server_pid(43134)
+        assert not any(w["class"] == "#32770" for w in gui.windows())
+    finally:
+        if old and old.poll() is None:
+            old.kill()
+        for port in trees.values():
+            stop_server(port)
+    return {"launcher_concurrent_launches_created_one_window": True, "launcher_restored_minimized_window": True,
+            "launcher_ignored_other_profile": True, "launcher_replaced_old_protocol_server": True,
+            "launcher_reported_failed_start": True, "no_console_window_seen": True}
 
 
 def child(folder, expected_desktop):
@@ -30,19 +171,9 @@ def child(folder, expected_desktop):
     assert node, "Node not found"
     edge = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
     assert edge.is_file(), "Existing Edge not found"
-    isolated = folder / "app"
-    for relative in ("scripts/app.vbs", "scripts/browser-app.vbs", "scripts/launch-editor.ps1", "scripts/focus-editor.ps1",
-                     "scripts/bootstrap.mjs", "scripts/server.mjs", "scripts/memo-store.mjs",
-                     "scripts/upgrade-server.ps1", "prototypes/web/editor.html"):
-        target = isolated / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / relative, target)
-    work = isolated / ".work"
-    work.mkdir()
-    profile = work / "edge-profile"
-    (work / "server.json").write_text(json.dumps({"port": 43130, "token": "edge-desktop-test-token"}), encoding="utf-8")
-    (isolated / "data").mkdir()
-    (isolated / "data/web.txt").write_text("isolated draft", encoding="utf-8")
+    # The PowerShell route: no build/launcher.exe in this tree, as right after a clone.
+    isolated = make_tree(folder, "app", 43130, powershell=True, token="edge-desktop-test-token")
+    profile = isolated / ".work/edge-profile"
     counter = folder / "launches.txt"
     fixture = folder / "bootstrap.mjs"
     fixture.write_text(
@@ -115,7 +246,10 @@ def child(folder, expected_desktop):
     assert not any(window["class"] == "#32770" for window in gui.windows()), "Unexpected launch error dialog"
     assert (isolated / "data/web.txt").read_text(encoding="utf-8") == "isolated draft"
     gui.checked(gui.post_message(handle, 0x0010, 0, 0))
-    return {"passed": True, "desktop": desktop_name.value,
+    close_editors([str(profile)])
+    stop_server(43130)
+    launcher = launcher_routes(folder)
+    return {"passed": True, "desktop": desktop_name.value, **launcher,
             "concurrent_launches_created_one_window": True, "reopen_restored_same_window": True,
             "unrelated_profile_and_title_ignored": True, "probe_did_not_restore_window": True,
             "actual_bootstrap_started_server": True, "default_app_vbs_restored_same_window": True}
@@ -144,7 +278,7 @@ def parent():
         assigned = True
         if gui.resume(pi.thread) == 0xFFFFFFFF:
             raise C.WinError(C.get_last_error())
-        assert gui.wait(pi.process, 90000) == 0, "Private desktop launcher test timed out"
+        assert gui.wait(pi.process, 300000) == 0, "Private desktop launcher test timed out"
         code = W.DWORD()
         gui.checked(gui.get_exit(pi.process, C.byref(code)))
         report = folder / "result.json"

@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const files=['scripts/app.vbs','scripts/native-app.vbs','scripts/browser-app.vbs','ネイティブ版.vbs','ブラウザ版.vbs'];
+const files=['scripts/app.vbs','scripts/native-app.vbs','ネイティブ版.vbs','ブラウザ版.vbs'];
 test('default entry opens the browser edition; explicit entries keep their own', {skip:process.platform!=='win32'},()=>{
   fs.mkdirSync(path.join(root,'.work'),{recursive:true});
   const folder=fs.mkdtempSync(path.join(root,'.work/native-launch space-'));
@@ -26,8 +26,10 @@ test('default entry opens the browser edition; explicit entries keep their own',
   }
   assert.deepEqual(fs.readFileSync(path.join(folder,'routes.txt'),'utf8').trim().split(/\r?\n/),['browser','native','browser']);
   assert.ok(!fs.existsSync(path.join(folder,'data')),'A launcher stub must not touch any drafts');
-  fs.writeFileSync(path.join(folder,'scripts/browser-app.vbs'),'WScript.Quit 7\r\n');
-  assert.equal(launch('scripts/app.vbs').status,7,'Default entry must preserve launch failure status');
+  // The default entry reports a failed launch in a message box itself; tests/edge_desktop.py
+  // exercises that on a private desktop. Here only the explicit wrapper's status is checked.
+  fs.writeFileSync(path.join(folder,'scripts/app.vbs'),'WScript.Quit 7\r\n');
+  assert.equal(launch('ブラウザ版.vbs').status,7,'Browser wrapper must preserve launch failure status');
   fs.writeFileSync(path.join(folder,'scripts/native-app.vbs'),'WScript.Quit 8\r\n');
   assert.equal(launch('ネイティブ版.vbs').status,8,'Native wrapper must preserve launch failure status');
 });

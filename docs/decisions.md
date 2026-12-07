@@ -981,3 +981,33 @@ astra の判断として、空白・タブ・改行だけの本文も空とみ�
 ### 本人待ち
 
 なし。
+
+## 2026-12-07 · 既定（ブラウザ版）の起動を速くする
+
+依頼（親経由）: 本人が起動の約2秒を縮めることを依頼した。以下は**実装役（API の Claude Sonnet）の判断**。
+
+実装役の判断（採用）:
+- Rust 製ランチャー `build/launcher.exe` を `app.vbs` の優先経路にし、例外は従来の `launch-editor.ps1` に渡す。理由は数字: 変更前の約1.7秒のうち、pwsh の起動 211ms、`focus-editor.ps1` 923ms（Add-Type＋CIM）、窓が出るまでの繰り返し（毎回 CIM 約400ms）が大半。変更後は冷えた 551ms、サーバー稼働中 385ms、最小化の復元 95ms（`docs/memory.md`）。窓の照合は従来と同じ意味（Edge プロセスの `--user-data-dir` と窓のクラス・タイトル）で、`NtQueryInformationProcess`（ProcessCommandLineInformation）でコマンドラインを読む。
+- exe が無い環境は従来経路のまま動かす。サーバーの入れ替えの規則を Rust に複製しない（protocol が違うサーバーが答えたら即 PowerShell 経路）。複製すると規則が2か所になる。
+- `browser-app.vbs` を `app.vbs` に統合して削除。wscript 2段が約75ms で、3状態とも同じ差だった。`ブラウザ版.vbs` は `scripts\app.vbs` を呼ぶ。`native-launch.test.mjs` の「既定入口が失敗の終了コードを保つ」検査は、`app.vbs` 自体がメッセージボックスを出すようになったので `ブラウザ版.vbs` 経由の検査に移し、メッセージボックスは `edge_desktop.py` が非表示 desktop で確かめる。
+- 閉じたポートへの接続の待ちを 30ms に制限。Windows は閉じた loopback ポートで約2秒（ブロッキング）かかり、非ブロッキングでも 250ms で失敗が返らない。制限しないと冷えた起動が約400ms 遅かった。
+- サーバーが起動できなかったとき（構文エラー、ポート占有）は子プロセスの終了を見て約1秒で失敗にする（従来は5秒待ち）。メッセージは `.work\launch.log`、詳細は `.work\server.log`。
+- 試験: `edge_desktop.py` に exe 経路を追加し、PowerShell 経路は残した。exe 経路の木には PowerShell のスクリプトを置かず、黙って戻れば落ちるようにした（古い protocol の木だけ置く）。`launcher-source.test.mjs` が `launcher.rs`・`bootstrap.mjs`・`server.mjs` の protocol 番号の一致を検査する（ずれると exe が全部を PowerShell に回し、速さだけが黙って失われる）。
+
+捨てた案:
+- node だけの経路（窓検出なし）: 窓があっても二重に開く。測定の下限としてのみ使った。
+- pwsh の最適化だけ（推定、未実装）: pwsh の起動 211ms と Add-Type（C# のコンパイル）が残る。ランチャーの分（約100ms）より大きな下限が残ると見た。
+- `AppActivate` などタイトルだけの窓検索（未実測）: プロファイルを区別できず、タイトルに `minimal-editor` を含む他の窓（このリポジトリを開いた VS Code 等）と混ざりうる。
+- サーバーと Edge の並列起動: サーバーが間に合わないと接続拒否のページが出る。得は冷えた起動（起動後の初回）の約100ms だけ。
+- Edge の起動フラグ6個の追加、FileSystemObject を外した `app.vbs`: 測定で雑音の範囲（792→762ms、386→382ms）。複雑さに見合わない。
+- `Chrome_MessageWindow` でプロファイルのプロセスを探す: Chromium の内部実装に依存する。コマンドライン照合は従来と同じ意味。
+- exe を Git に入れる: ビルド成果物はコミットしない規則。
+
+覆る条件:
+- 本人の画面で、最小化した窓が前面に来ない・タスクバーが点滅するだけになったら、`SetForegroundWindow` の代わりを検討する（旧経路でも同じ呼び出し。キー送出は使わない）。
+- exe が AV に止められる環境では、`app.vbs` の判定を「存在」から「起動できたか」に変える（FileSystemObject を外した変種で `On Error` を使えば可能。速さは同じだった）。
+- protocol を上げたら `launcher.rs` の `PROTOCOL` も上げる（試験が検査する）。
+
+### 本人待ち
+
+なし。本人の画面での前面化の確認だけが残る（非表示 desktop では確認できない）。

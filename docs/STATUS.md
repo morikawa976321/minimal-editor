@@ -1,3 +1,13 @@
+# 2026-12-07 · 既定（ブラウザ版）の起動を速くした
+
+Win キー → Enter から窓が出るまでの中央値（非表示 desktop、変更前後を交互に7回ずつ）: 冷えた状態（サーバー無し）1751→551ms、サーバー稼働中 1728→385ms、最小化した窓を前面に出す 1103→95ms。下限は Edge 自体の起動で、ランチャーの分は約100ms。測定と内訳は `docs/memory.md`、判断は `docs/decisions.md` 末尾。
+
+経路: `wscript scripts\app.vbs` → `build\launcher.exe`（`scripts/launcher.rs`、Rust・依存ゼロ、`scripts/build-launcher.ps1` で作る。Git 対象外）。窓の検出・サーバー起動・Edge 起動を PowerShell 無しで行う。exe が無い環境（clone 直後）は従来の `launch-editor.ps1` 経由（遅いだけ）。`server.json` が無い・古い protocol のサーバーが残っている等の例外は exe が `launch-editor.ps1` に渡すので、入れ替えの規則は `bootstrap.mjs` / `upgrade-server.ps1` だけが持つ。`browser-app.vbs` は `app.vbs` に統合して削除（wscript 2段で約75ms）。`ブラウザ版.vbs` は `scripts\app.vbs` を呼ぶ。ショートカットは `wscript.exe …\scripts\app.vbs` のまま（再登録なし）。この PC の `build/launcher.exe` は作成済みなので、次の Win キー起動から速い経路になる。
+
+検証: Node の試験22件（`launcher-source.test.mjs` を追加）、Rust 単体試験5件、`tests/web-ui.mjs`、`tests/edge_desktop.py`（PowerShell 経路に加え、exe 経路の同時2起動＝窓1つ、最小化の復元、別プロファイルの窓は無関係、古い protocol のサーバーの入れ替え、サーバーが起動できないときのメッセージボックスと `.work\launch.log`、コンソールが一瞬も出ないこと、パスに空白がある場合）が合格。exe のプロファイル照合を壊した変種で試験が落ちることも確認した。試験が残したプロセスは無い。
+
+未確認: 本人の画面での実起動と前面化（`SetForegroundWindow` を Windows が拒否すると窓は出るが前面に来ずタスクバーが点滅するだけ。旧経路も同じ呼び出しで、非表示 desktop では前面化そのものを確認できない）、実 IME・Handy、exe が AV に実行を止められた場合（`app.vbs` は exe の存在だけを見るので PowerShell 経路に戻らず、WSH のエラーが出る）。
+
 # 2026-12-07 · ネイティブ版を凍結、ブラウザ版を既定に
 
 Win キー → minimal-editor → Enter はブラウザ版を開く。原稿14件（一覧6・アーカイブ8、現在のメモ・手動タイトル・作成日時も同じ）は `data/web.txt` と `data/memos/` へ移し、本文の一致を確認した。ネイティブ版は凍結し、これ以上直さない。

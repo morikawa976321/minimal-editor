@@ -114,6 +114,43 @@ def windows():
     return found
 
 
+get_text = bind(U, "GetWindowTextW", C.c_int, [W.HWND, W.LPWSTR, C.c_int])
+
+
+def edge_editor_windows():
+    """Visible Edge app windows titled minimal-editor on this desktop: [(hwnd, minimized)]."""
+    found = []
+
+    @CALLBACK
+    def visit(hwnd, _):
+        name = C.create_unicode_buffer(256)
+        get_class(hwnd, name, len(name))
+        if name.value == "Chrome_WidgetWin_1" and visible(hwnd):
+            title = C.create_unicode_buffer(512)
+            get_text(hwnd, title, len(title))
+            if title.value.removesuffix(" - Microsoft Edge") == "minimal-editor":
+                found.append((hwnd, bool(iconic(hwnd))))
+        return True
+
+    enum_windows(visit, 0)
+    return found
+
+
+def console_windows_visible():
+    """True while any visible console window exists (a launcher flashing a console)."""
+    return any(w["visible"] and w["class"] in ("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "PseudoConsoleWindow")
+               for w in windows())
+
+
+def edge_process_count(profile):
+    """Edge processes started with this user-data-dir (a closed window leaves Edge exiting for a moment)."""
+    script = ("@(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object "
+              f"{{ $_.CommandLine -like '*{profile}*' }}).Count")
+    out = subprocess.run(["pwsh.exe", "-NoProfile", "-Command", script], capture_output=True, text=True,
+                         creationflags=subprocess.CREATE_NO_WINDOW, timeout=60).stdout.strip()
+    return int(out or 0)
+
+
 def editors():
     all_windows = windows()
     assert not any(w["class"] == "#32770" for w in all_windows), all_windows
