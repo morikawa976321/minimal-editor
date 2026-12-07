@@ -54,7 +54,7 @@ type Hwnd = Handle;
     fn CreateFontW(height:i32,width:i32,esc:i32,orient:i32,weight:i32,italic:u32,underline:u32,strike:u32,charset:u32,out:u32,clip:u32,quality:u32,pitch:u32,face:*const u16)->Handle;
     fn DeleteObject(h:Handle)->i32;
 }
-#[link(name="dwmapi")] extern "system" { fn DwmSetWindowAttribute(h:Hwnd,attribute:u32,value:*const c_void,size:u32)->i32; }
+#[link(name="dwmapi", kind="raw-dylib")] extern "system" { fn DwmSetWindowAttribute(h:Hwnd,attribute:u32,value:*const c_void,size:u32)->i32; }
 
 const BG:u32 = 0x001b1a18; // COLORREF is BGR.
 const FG:u32 = 0x00e4e1dc;

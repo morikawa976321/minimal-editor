@@ -351,7 +351,8 @@ extern "system" {
     ) -> i32;
     pub fn GetStockObject(id: i32) -> Handle;
 }
-#[link(name = "dwmapi")]
+// raw-dylib: rustc's self-contained MinGW ships no libdwmapi.a.
+#[link(name = "dwmapi", kind = "raw-dylib")]
 extern "system" {
     pub fn DwmSetWindowAttribute(h: Hwnd, attribute: u32, value: *const c_void, size: u32) -> i32;
 }

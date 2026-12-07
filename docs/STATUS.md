@@ -1,10 +1,10 @@
 # 2026-12-07 · 日常版を再ビルド
 
-本人の依頼で `build/native-next.exe` を現行ソース（c518364）から作り直した。新しい exe の SHA-256 は `a1158a06d222764bcfdec46d4e2d97645dac9cb2c3ee84532370209d00e77366`。作り直す前の exe は 2026-10-22 付（SHA-256 先頭 `5d7157f397af`）で、記録してある配置済みハッシュのどれとも一致しなかった。日付から見て、10/26 のアイコン、10/27 の貼付け後フォント補正、11/18 の空メモ整理は入っていなかったと考えられる。旧版は `build/native-next-retired-844811e2…exe` に残してある。作業時に本人のエディターの窓は開いていなかった。
+本人の依頼で `build/native-next.exe` を作り直した。最終の exe は下の「dwmapi を raw-dylib でリンク」を反映した版で、SHA-256 は `791bd5a307998e86be75a3ddadb9f4e8ba71d1acb418f8124f3a7a81fbe3bd27`。作り直す前の exe は 2026-10-22 付（SHA-256 先頭 `5d7157f397af`）で、記録してある配置済みハッシュのどれとも一致しなかった。日付から見て、10/26 のアイコン、10/27 の貼付け後フォント補正、11/18 の空メモ整理は入っていなかったと考えられる。旧版は `build/native-next-retired-844811e2…exe` に残してある。作業時に本人のエディターの窓は開いていなかった。
 
-ビルド: 既定の gnu ツールチェーン（rustc 1.99.1）には今も `libdwmapi.a` が無く、`scripts/build-native.ps1` だけでは失敗する。scoop の gcc から `libdwmapi.a` だけを一時フォルダへ写し、そのプロセスに限って `LIBRARY_PATH` でそのフォルダを渡して、標準スクリプトを通した。環境変数は永続化していない。スクリプトも変えていない。
+dwmapi を raw-dylib でリンク: 既定の gnu ツールチェーン（rustc 1.99.1）の同梱 MinGW には `libdwmapi.a` が無く、`scripts/build-native.ps1` と `scripts/build.ps1`（比較版B）がリンクで失敗していた。本人の「直して」を受け、両方のソースの `dwmapi` の宣言を `kind = "raw-dylib"` に変えた。これで標準スクリプトが補助なしで通る（判断は `docs/decisions.md`）。exe はこれまでどおり `dwmapi.dll` を読み込む。この PC には MSVC の `link.exe` が無いので、MSVC 版は今回の変更と関係なくリンクできず、そちらは確かめていない。最初の再ビルドだけは、修正前に一時的な回避策を使った。`libdwmapi.a` を一時フォルダへ写し、そのプロセスに限って `LIBRARY_PATH` で渡す方法で、永続化はしていない。
 
-検証: `scripts/test-native.ps1` が終了コード0（Rust 単体試験、Node の起動試験、隔離デスクトップの GUI 試験：入力・保存・改名・フォント13ケース・一覧・スクロール・消音・IME配色・非同期保存・比較ページ）。ログは `.work/rebuild-2026-12-07.log`。空き RAM は開始時に約3.5GB で、規則の6GB を下回っていた。rustc 1本だけの軽いビルドなので、そのまま実施した。
+検証: 修正後、補助なしで `scripts/build-native.ps1`・`scripts/build.ps1`・`scripts/test-native.ps1` がすべて終了コード0（Rust 単体試験、Node の起動試験、隔離デスクトップの GUI 試験：入力・保存・改名・フォント13ケース・一覧・スクロール・消音・IME配色・非同期保存・比較ページ）。ログは `.work/rawdylib-2026-12-07.log`。修正前の再ビルドの試験ログは `.work/rebuild-2026-12-07.log`。空き RAM は開始時に約3.5GB で、規則の6GB を下回っていた。rustc 1本だけの軽いビルドなので、そのまま実施した。
 
 # 2026-11-18 · 空のメモを整理
 

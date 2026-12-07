@@ -917,3 +917,23 @@ astra の判断として、空白・タブ・改行だけの本文も空とみ�
 ### 本人待ち
 
 なし。Winキー → minimal-editor → Enter で更新版を開ける。
+
+## 2026-12-07 · dwmapi を raw-dylib でリンクする
+
+> ビルドしなおして
+
+> 直して
+
+（2つ目は「ビルドスクリプトが毎回失敗しないよう、dwmapi の読み込み方をソース側で直しますか？」への答え。）
+
+親の判断: `DwmSetWindowAttribute` の宣言を `#[link(name = "dwmapi", kind = "raw-dylib")]` に変える。日常版 `prototypes/native-next/win.rs` と比較版B `prototypes/native/main.rs` の両方。この PC の既定は gnu ツールチェーンで、rustc 同梱の MinGW に `libdwmapi.a` が無いため、`scripts/build-native.ps1` と `scripts/build.ps1` がリンクで失敗していた。raw-dylib なら rustc が DLL の取り込み情報を自分で作るので、追加の部品や環境に頼らずに通る。できあがった exe はこれまでと同じく `dwmapi.dll` を読み込む。
+
+捨てた選択肢:
+- ビルドスクリプトで scoop の gcc から `libdwmapi.a` を探して渡す案。scoop の置き場所という機械固有の前提を持ち込むため採らない。
+- rustup の既定を MSVC に戻す案。リポジトリ外の永続設定を変えることになり、しかもこの PC には MSVC の `link.exe` が無くて、MSVC 版はリンク自体ができない。
+
+覆る条件: raw-dylib で問題が出る Rust の版や環境に移ったとき。その場合は、移行先にある取り込みライブラリを使う形に戻す。MSVC での raw-dylib の動作は、`link.exe` が無いためこの PC では確かめていない。
+
+### 本人待ち
+
+なし。
