@@ -51,7 +51,7 @@ Rust があれば `pwsh -ExecutionPolicy Bypass -File scripts/build-launcher.ps1
 
 画面は1枚の HTML（`prototypes/web/editor.html`）、保存は 127.0.0.1 だけで待ち受ける小さな Node のサーバー（`scripts/server.mjs`）です。
 
-試作の段階では複数の方式を並べて作り、使い比べました。使うのはブラウザ版だけです。比べた残りに Python + Tk の版（`prototypes/tk/`）があります。Rust + Win32 のネイティブ版は削除しました（最後に含むコミットは `da0914a`）。
+試作の段階では複数の方式を並べて作り、使い比べました。使うのはブラウザ版だけです。比べた残りに Python + Tk の版（`prototypes/tk/`）があります。Rust + Win32 のネイティブ版は削除しました（最後に含むコミットは `38e9c24`）。
 
 ## 文書
 

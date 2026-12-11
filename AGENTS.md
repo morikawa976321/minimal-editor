@@ -5,7 +5,7 @@
 本人（tm976）が「AIと独立して一人で文章を書く」ためのミニマルエディターを自作するプロジェクト。2026-10-14 に本人が「寝かせる」と決めた同日、余っているAIの枠で自律的に進める5本目の対象に選んだ。2026-10-15〜16 は試験的に Codex を親セッションにした（記録は `docs/experiment-notes.md`。Codex は 2026-12-07 に解約・撤去済み）。Claude が親の4本（romaji-slm / dotbox / fdm-trunk / lighting-diffuser）と同じ進め方で、本人の負荷を最小にしながら、本人無しでできることを全部進める。
 
 - 作業は `docs/parent-session-prompt.md` の指示で始める。この AGENTS.md は常時の規則。
-- **2026-12-07 本人の指示: ネイティブ版は凍結、既定はブラウザ版**（Win キー → `scripts/app.vbs`）。**2026-12-12 本人の指示でネイティブ版（`prototypes/native-next/`・`prototypes/native/` と、その試験・構築スクリプト・docs）を削除した。** 読み返すときは削除前の最終コミット `da0914a` から（例: `git show da0914a:docs/native-comparison.md`）。直す・足すのはブラウザ版（`prototypes/web/`・`scripts/`）だけ。原稿は `data/web.txt` と `data/memos/`。
+- **2026-12-07 本人の指示: ネイティブ版は凍結、既定はブラウザ版**（Win キー → `scripts/app.vbs`）。**2026-12-12 本人の指示でネイティブ版（`prototypes/native-next/`・`prototypes/native/` と、その試験・構築スクリプト・docs）を削除した。** 読み返すときは削除前の最終コミット `38e9c24` から（例: `git show 38e9c24:docs/native-comparison.md`）。直す・足すのはブラウザ版（`prototypes/web/`・`scripts/`）だけ。原稿は `data/web.txt` と `data/memos/`。
 
 ## 2. 権限と資源
 

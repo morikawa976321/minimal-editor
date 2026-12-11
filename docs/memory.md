@@ -45,7 +45,7 @@
 
 効果が出なかったので入れなかったもの: Edge の起動フラグ6個の追加（`--disable-extensions --disable-sync` ほか。サーバー稼働中 792→762ms、冷えた状態は変化なし、雑音の範囲）、`app.vbs` から FileSystemObject を外す（386 と 382ms）。
 
-続く本人依頼でネイティブ比較版を作成した。新しい版は専用RAM約4〜5MiB、共有込み約29〜30MiBを測定。開き方は native-comparison.md（削除済み。da0914a にある）、新しい測定・10MBの構成比較は native-memory-options.md（削除済み。da0914a にある）。以下はその前に行った既存試作の調査記録。
+続く本人依頼でネイティブ比較版を作成した。新しい版は専用RAM約4〜5MiB、共有込み約29〜30MiBを測定。開き方は native-comparison.md（削除済み。38e9c24 にある）、新しい測定・10MBの構成比較は native-memory-options.md（削除済み。38e9c24 にある）。以下はその前に行った既存試作の調査記録。
 
 ## 結論
 

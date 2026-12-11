@@ -10,4 +10,4 @@
 
 スタートメニューは`install-shortcut.ps1`がICOを指定し、当該ショートカットの表示更新を通知する。
 
-2026-12-12にネイティブ版を削除した。ネイティブ版は、コンパイル後の一時exeへ`embed-icon.ps1`でRT_ICON／RT_GROUP_ICONを組み込み、WM_GETICONのICON_BIGへDPIに合うアイコンを返していた（最後に含むコミットは`da0914a`）。
+2026-12-12にネイティブ版を削除した。ネイティブ版は、コンパイル後の一時exeへ`embed-icon.ps1`でRT_ICON／RT_GROUP_ICONを組み込み、WM_GETICONのICON_BIGへDPIに合うアイコンを返していた（最後に含むコミットは`38e9c24`）。
