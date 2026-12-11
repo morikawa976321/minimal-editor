@@ -15,11 +15,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Launcher test build failed' }
     & (Join-Path $repo '.work/launcher-tests.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Launcher unit tests failed' }
-    & ./tests/native.ps1
-    & node tests/gui-launch.mjs
-    if ($LASTEXITCODE -ne 0) { throw 'GUI launch test failed' }
-    & $python tests/gui_desktop.py
-    if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop GUI test failed' }
     & ./scripts/build-launcher.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Launcher build failed' }
     & $python tests/edge_desktop.py

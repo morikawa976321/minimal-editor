@@ -1,5 +1,5 @@
 // Optional asset regeneration: render the SVG with the installed headless Edge.
-// Normal native builds embed the checked-in ICO and do not launch a browser.
+// Normal use (the Start-menu shortcut) takes the checked-in ICO and does not launch a browser.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';

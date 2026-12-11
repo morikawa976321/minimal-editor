@@ -46,7 +46,7 @@ test('HTTP persistence, conflicts, malformed requests and local-only authorizati
   try{
     assert.equal((await api('/api/document')).status,500);
     assert.equal((await api('/api/status')).status,200);
-    assert.equal((await api('/api/launch','POST',{kind:'native'})).status,200);
+    assert.equal((await api('/api/launch','POST',{kind:'tk'})).status,200);
     assert.deepEqual([...fs.readFileSync(path.join(dataDir,'web.txt'))],[255]);
     fs.writeFileSync(path.join(dataDir,'web.txt'),'修復された本文');
     assert.equal((await(await api('/api/document')).json()).text,'修復された本文');

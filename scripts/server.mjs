@@ -75,7 +75,7 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
       if(url.pathname==='/api/recovery'&&req.method==='POST'&&typeof body.text==='string'){
         memos.recover(body.text,body.memoId);send(res,200,{});return
       }
-      if(url.pathname==='/api/launch'&&req.method==='POST'&&['web','native','tk'].includes(body.kind)){
+      if(url.pathname==='/api/launch'&&req.method==='POST'&&['web','tk'].includes(body.kind)){
         if(!launch)throw Error('Launch unavailable');await launch(body.kind);send(res,200,{});return
       }
       send(res,404,{error:'Not found'});
@@ -85,8 +85,8 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
 }
 export function comparisonHtml(port,token){return fs.readFileSync(path.join(root,'prototypes/compare.template.html'),'utf8').replaceAll('__PORT__',String(port)).replaceAll('__TOKEN__',token)}
 export const edge=path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Microsoft/Edge/Application/msedge.exe');
-// All targets here are GUI-subsystem executables (Edge, native, pythonw).
-// SW_HIDE suppresses native's first ShowWindow too, leaving an invisible lock owner.
+// All targets here are GUI-subsystem executables (Edge, pythonw).
+// SW_HIDE would suppress a GUI program's first ShowWindow too (it left the removed native edition as an invisible lock owner).
 // The separate Node helper still uses windowsHide:true in bootstrap.mjs.
 export function startProcess(exe,args){return new Promise((resolve,reject)=>{const child=spawn(exe,args,{cwd:root,detached:true,stdio:'ignore',windowsHide:false});child.once('error',reject);child.once('spawn',()=>{child.unref();resolve()})})}
 // The editor opens fullscreen; the comparison page does not. launcher.rs passes the same flag.
@@ -95,7 +95,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const config=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json'),'utf8'));
   const server=createEditorServer({...config,launch:async kind=>{
     if(kind==='web')await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:true});
-    if(kind==='native')await startProcess(path.join(root,'build/native.exe'),[]);
     if(kind==='tk')await startProcess(config.pythonw,[path.join(root,'prototypes/tk/editor.py')]);
   }});
   server.listen(config.port,'127.0.0.1');

@@ -21,8 +21,9 @@ export function durableWrite(file,text){
 function fault(status,message){return Object.assign(Error(message),{status})}
 const validId=id=>typeof id==='string'&&(id==='legacy'||/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id));
 const validTitle=title=>typeof title==='string'&&title.length>0&&[...title].length<=200&&title===title.trim()&&!/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(title);
-// Rules shared with the native edition (prototypes/native-next/store.rs): a memo
-// is blank when trimming leaves nothing, and only its first line names it.
+// Rules carried over from the former native edition (removed 2026-12-12; last in git
+// at da0914a: prototypes/native-next/store.rs): a memo is blank when trimming leaves
+// nothing, and only its first line names it.
 export const blank=text=>text.trim()==='';
 const derivedTitle=text=>text.split(/[\r\n]/,1)[0].trim().replace(/\p{Cc}/gu,'')||'無題';
 

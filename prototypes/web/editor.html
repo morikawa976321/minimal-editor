@@ -4,7 +4,7 @@
 <link rel="icon" href="/icon.svg">
 <title>minimal-editor</title>
 <style>
-/* Behaviour, sizes and colours follow the native edition (prototypes/native-next/main.rs). */
+/* Behaviour, sizes and colours follow the former native edition (removed 2026-12-12; last in git at da0914a: prototypes/native-next/main.rs). */
 :root{color-scheme:dark;background:#202020;color:#dfdfdf;font-family:'Intel One Mono','BIZ UDGothic',monospace}
 body{margin:0;overflow:hidden}
 .editor-shell{position:relative;box-sizing:border-box;width:min(100%,1301px);height:100dvh;margin:auto;padding:60px 0 48px}
@@ -316,7 +316,7 @@ async function switchMemo(id,{create=false}={}){
   }
 }
 // The browser would act on these (save page, find, reload, zoom, close, history)
-// while the native edition ignores them. Editing keys stay.
+// while the former native edition ignored them. Editing keys stay.
 const editingKeys=new Set(['a','c','x','v','z','y','control','shift','arrowleft','arrowright','arrowup','arrowdown','home','end','pageup','pagedown','backspace','delete','insert']);
 function browserKey(event){
   if(/^F(1|3|5|7|12)$/.test(event.key))return true;
@@ -348,7 +348,7 @@ function appKey(event){
     event.preventDefault();void switchMemo(null,{create:true});return;
   }
   if(overlay.hidden){
-    // As in the native edition, Tab types a tab and Ctrl+Enter breaks the line.
+    // As in the former native edition, Tab types a tab and Ctrl+Enter breaks the line.
     if(event.target===editor&&!event.altKey&&(event.key==='Tab'||(event.key==='Enter'&&event.ctrlKey))){
       event.preventDefault();document.execCommand('insertText',false,event.key==='Tab'?'\t':'\n');
     }

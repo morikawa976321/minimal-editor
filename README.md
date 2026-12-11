@@ -51,20 +51,12 @@ Rust があれば `pwsh -ExecutionPolicy Bypass -File scripts/build-launcher.ps1
 
 画面は1枚の HTML（`prototypes/web/editor.html`）、保存は 127.0.0.1 だけで待ち受ける小さな Node のサーバー（`scripts/server.mjs`）です。
 
-試作の段階では複数の方式を並べて作り、使い比べました。比べた残りの版も残しています。
-
-| 版 | 方式 |
-|---|---|
-| 既定 | ブラウザ（HTML の textarea を Edge のアプリウィンドウで開く） |
-| ネイティブ（更新停止） | Rust + Win32 Rich Edit |
-| B | Rust + Win32 EDIT |
-| C | Python + Tk |
+試作の段階では複数の方式を並べて作り、使い比べました。使うのはブラウザ版だけです。比べた残りに Python + Tk の版（`prototypes/tk/`）があります。Rust + Win32 のネイティブ版は削除しました（最後に含むコミットは `da0914a`）。
 
 ## 文書
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — 再構築、試験の走らせ方、旧版の扱い
 - [docs/shortcuts.md](docs/shortcuts.md) — キー操作の一覧
-- [docs/native-comparison.md](docs/native-comparison.md) — 版の比較
 
 ## ライセンス
 

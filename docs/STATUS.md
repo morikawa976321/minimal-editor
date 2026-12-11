@@ -1,3 +1,17 @@
+# 2026-12-12 · ネイティブ版を削除、作業フォルダを 3.7GB から 7MB へ
+
+本人の依頼（容量の内訳調査に続けて「ネイティブ版関連のものはすべて消して」「テスト残骸もすべて消して」「消せるものを消して」、Git 管理下の削除は「はい、削除」）。
+
+Git 管理下: ネイティブ版の61ファイルを削除した。`prototypes/native-next/`・`prototypes/native/`（旧B）・`prototypes/native-comparison.html`、`scripts/` のネイティブ用8本と `build.ps1`・`embed-icon.ps1`、`tests/` の `native*` 28本と `gui-launch.mjs`・`memory_desktop.py`・`memory_probe.rs`、`docs/native-comparison.md`・`docs/native-memory-options.md`・`docs/font-preview/`、`ネイティブ版.vbs`・`ネイティブ比較.vbs`。読み返すときは削除前の最終コミット `da0914a` から（例: `git show da0914a:docs/native-comparison.md`）。
+
+共有していた部品は残して直した: `tests/gui_desktop.py` は Edge の試験が使う Win32 補助だけにした（ネイティブの起動試験の部分を削除）、`scripts/server.mjs` の `/api/launch` から `native` を外した、比較ページ（`prototypes/compare.template.html`）は B を外して A と C だけにした、`scripts/test.ps1` からネイティブの3行を外した。README・AGENTS.md・DEVELOPMENT.md・shortcuts.md・assets/README.md を現状に合わせた。decisions.md・verification.md・memory.md・この STATUS.md の過去の記録はそのまま残し、削除したファイルへのリンク8か所だけ平文にして `da0914a` を示した。過去の記録にある `.work/...` の証跡ファイルは、下の掃除で無くなっている。
+
+Git 管理外: `build/` のネイティブ exe・pdb・テスト用ビルド、`.work/` のテストの残骸と Edge のプロファイル（約800MB）を消した。作業フォルダは約3.7GB（前半の使い捨てプロファイル約2.8GB を含む）から7MB になった。`data/` は触っていない。`data/native-next/`（ネイティブ版の切替時点の原稿）・`data/native.txt` など（旧Bの本文15バイト）は手元に残してあり、どのコードからも読まれない。
+
+検証: Node の試験16件が合格。`tests/edge_desktop.py`（非表示 desktop の実 Edge、`gui_desktop.py` を絞った後）が合格し、残った Edge のプロセスは無かった。比較ページは、ネイティブの記述が消え、セクションが2つ、スクリプトが構文として読めることを確かめた。`tests/web-ui.mjs` は1回目に Ctrl+P の後の待ち（258行）でタイムアウトし、再実行2回は合格、削除前のコミットを書き出して流した対照も合格した。間欠的な失敗で、原因は特定していない。Tk の試験と Rust のランチャー単体試験は、今回の変更が及ばないので流していない。
+
+未確認: 本人の画面での起動。Edge のプロファイルを消したので、次の Win キー起動は新しいプロファイルを作る（最初の1回は遅い可能性）。Edge が部品の更新で再び大きくなるかは見ていない。
+
 # 2026-12-12 · 起動時にフルスクリーンで開く
 
 本人の依頼「起動時にフルスクリーンで起動するようにして」。Edge の起動引数に `--start-fullscreen` を足した。入れた場所は2つ: `scripts/launcher.rs`（Win キーの経路）と `scripts/server.mjs` の `openEdge`（PowerShell 経路、`bootstrap.mjs`、比較ページの「ブラウザ版を開く」）。比較ページ自体は全画面にしない。この PC の `build/launcher.exe` は再ビルド済みで、次の Win キー起動から効く。
@@ -273,19 +287,19 @@ Store全体を専用スレッドが所有し、本文保存・読込・改名・
 
 ## ネイティブ比較版 · 採用前の記録
 
-ネイティブ版の明確な劣位をコードと照合し [native-comparison.md](native-comparison.md) へ整理した。字間等の外観調整の自由度、独自一覧のアクセシビリティ情報、スクロールバーへTabで移る操作、他OSへの移植の再利用性の4点。UIスレッドで同期保存する応答設計の弱点は、実測でブラウザより遅いという主張と分けた。IME/Handy・保存信頼性・長時間安定性の劣位は未確認。機能・起動先・原稿は変更していない。
+ネイティブ版の明確な劣位をコードと照合し native-comparison.md（削除済み。da0914a にある） へ整理した。字間等の外観調整の自由度、独自一覧のアクセシビリティ情報、スクロールバーへTabで移る操作、他OSへの移植の再利用性の4点。UIスレッドで同期保存する応答設計の弱点は、実測でブラウザより遅いという主張と分けた。IME/Handy・保存信頼性・長時間安定性の劣位は未確認。機能・起動先・原稿は変更していない。
 
-フォントの太さが変わったという追加質問を受領。既存exeを非表示の専用desktopで起動し、合成した英字・日本語の書式をEM_GETCHARFORMATで読み出した。どちらもweight 400・bold false、英字Intel One Mono、日本語BIZ UDゴシックを確認。ブラウザCSSもnormal相当400。描画方式・濃度補正の差が有力だが、本人の両画面のピクセル比較とブラウザ側の実使用フォントは未測定なので、原因の寄与を断定しない。詳細は [native-comparison.md](native-comparison.md)。アプリの書式・実装は変更していない。
+フォントの太さが変わったという追加質問を受領。既存exeを非表示の専用desktopで起動し、合成した英字・日本語の書式をEM_GETCHARFORMATで読み出した。どちらもweight 400・bold false、英字Intel One Mono、日本語BIZ UDゴシックを確認。ブラウザCSSもnormal相当400。描画方式・濃度補正の差が有力だが、本人の両画面のピクセル比較とブラウザ側の実使用フォントは未測定なので、原因の寄与を断定しない。詳細は native-comparison.md（削除済み。da0914a にある）。アプリの書式・実装は変更していない。
 
-本人が「一行の文字数に差はあるが、使い勝手や見た目の問題は特になかった」と試用結果を返し、技術差の説明を求めた。原文は判断ログへ記録。構成・保存経路・字間等の差を [native-comparison.md](native-comparison.md) へ追記した。比較結果のテキスト貼付は再要求しない。採用先変更の明示指示はまだないため、現在の起動先と両版の原稿を維持する。
+本人が「一行の文字数に差はあるが、使い勝手や見た目の問題は特になかった」と試用結果を返し、技術差の説明を求めた。原文は判断ログへ記録。構成・保存経路・字間等の差を native-comparison.md（削除済み。da0914a にある） へ追記した。比較結果のテキスト貼付は再要求しない。採用先変更の明示指示はまだないため、現在の起動先と両版の原稿を維持する。
 
 本人の依頼で、ブラウザ版を維持し、現行の見た目と操作に近づけたRust/Win32/Rich Editの比較版を作成した。**`ネイティブ比較.vbs`** をダブルクリックして両方を起動・比較できる。ネイティブ単独は **`ネイティブ版.vbs`**。日常の **Win → minimal-editor → Enter** は従来のブラウザ版のまま。新しいスタートメニュー項目は作っていない。
 
 初回だけブラウザ版のメモを `data/native-next/` へコピーし、以後は独立保存。原稿・手動タイトル・アーカイブ・現在のメモを維持し、既存のネイティブ保存先は上書きしない。単独VBSの2回目以降はexeへ直接渡すので、Nodeもブラウザも常駐しない。比較ページの補助はページを閉じて90〜100秒後に終了する。
 
-本文20px・行間36px・色・幅・余白、中央一覧、作成／改名／アーカイブ／取消／復元のキー操作を実装。字間0.01emはシステムRich Editでは描画できず、一覧背面は不透明。実IMEの変換表示・Handyの体感は本人待ち。比較カードと差は [native-comparison.md](native-comparison.md)。
+本文20px・行間36px・色・幅・余白、中央一覧、作成／改名／アーカイブ／取消／復元のキー操作を実装。字間0.01emはシステムRich Editでは描画できず、一覧背面は不透明。実IMEの変換表示・Handyの体感は本人待ち。比較カードと差は native-comparison.md（削除済み。da0914a にある）。
 
-測定: ネイティブ単体・14,700字・3起動で専用RAM **4.090–4.168MiB**、40回の追記後 **4.293–4.520MiB**。共有込みは **29.129–29.781MiB**。専用RAMの意味では10MB未満を確認した。GDI描画だけの窓は共有込み **7.922–8.477MiB**だが編集機能なし。TUIだけが選択肢ではない一方、実IME・長時間の履歴や共有込み10MBは未達／未検証。詳細 [native-memory-options.md](native-memory-options.md)、生データ `.work/native-memory-27vahevi/result.json`。
+測定: ネイティブ単体・14,700字・3起動で専用RAM **4.090–4.168MiB**、40回の追記後 **4.293–4.520MiB**。共有込みは **29.129–29.781MiB**。専用RAMの意味では10MB未満を確認した。GDI描画だけの窓は共有込み **7.922–8.477MiB**だが編集機能なし。TUIだけが選択肢ではない一方、実IME・長時間の履歴や共有込み10MBは未達／未検証。詳細 native-memory-options.md（削除済み。da0914a にある）、生データ `.work/native-memory-27vahevi/result.json`。
 
 検証: 保存10試験、初回コピー4試験、比較API試験が合格。専用desktopで14,500字入力・Undo・改名／IMEガード・通常／保管一覧・取消ボタン／Ctrl+Z・全件保管後の復元／新規・literal RTF本文の保持・強制終了後の再開・外部変更時の本文保持と退避・実VBS起動／同窓復帰を確認し合格。最新GUI出力 `.work/native-next-ui-l7uty0s_/result.json`。本文／一覧／トーストのPNGを目視確認。実IME/Handyと本人の体感は自動試験と区別する。
 

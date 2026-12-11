@@ -8,6 +8,6 @@
 
 再生成はリポジトリで `node scripts/build-icon.mjs`。インストール済みEdgeを非表示で使い、専用プロファイルを`.work/`へ作る。通常のビルドではブラウザを起動せず、追跡済みICOを使う。
 
-`scripts/build-native.ps1`はコンパイル後の一時exeに`embed-icon.ps1`でWindowsのRT_ICON／RT_GROUP_ICONを組み込み、成功後に日常版へ配置する。SDKのリソースコンパイラは不要。リソースは他の既存リソースを残して追加する。
+スタートメニューは`install-shortcut.ps1`がICOを指定し、当該ショートカットの表示更新を通知する。
 
-アプリはWM_GETICONのICON_BIGへDPIに合うアイコンを返す。ICON_SMALL／SMALL2とクラスアイコンは空にし、タイトルバーは従来どおり表示しない。スタートメニューは`install-shortcut.ps1`がICOを指定し、当該ショートカットの表示更新を通知する。
+2026-12-12にネイティブ版を削除した。ネイティブ版は、コンパイル後の一時exeへ`embed-icon.ps1`でRT_ICON／RT_GROUP_ICONを組み込み、WM_GETICONのICON_BIGへDPIに合うアイコンを返していた（最後に含むコミットは`da0914a`）。
