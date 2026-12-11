@@ -280,7 +280,7 @@ fn start_server(root: &Path, work: &Path) -> Result<Child, String> {
 
 fn open_edge(edge: &Path, profile: &Path, port: u16, token: &str) -> Result<(), String> {
     Command::new(edge)
-        .args(["--disable-gpu", "--no-first-run", "--no-default-browser-check"])
+        .args(["--disable-gpu", "--start-fullscreen", "--no-first-run", "--no-default-browser-check"])
         .arg(format!("--user-data-dir={}", profile.display()))
         .arg(format!("--app=http://127.0.0.1:{port}/editor#{token}"))
         .stdin(Stdio::null())

@@ -90,6 +90,29 @@ def close_editors(profiles):
         gui.eventually(lambda: gui.edge_process_count(profile) == 0, "Edge did not exit", seconds=20)
 
 
+def windowed_profile_still_launches_fullscreen(app, port, token):
+    """A profile that last closed a plain window (what leaving fullscreen with F11 leaves behind) must
+    still open the next launch fullscreen. The plain window doubles as the control for gui.fullscreen:
+    without it the fullscreen assertions would pass whatever the launcher does. Keys cannot reach Edge
+    on the private desktop, so the plain window is started without the flag instead of pressing F11."""
+    profile = app / ".work/edge-profile"
+    edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+    assert not gui.edge_editor_windows(), "Expected no editor window"
+    subprocess.Popen([edge, "--disable-gpu", "--no-first-run", "--no-default-browser-check", f"--user-data-dir={profile}",
+                      f"--app=http://127.0.0.1:{port}/editor#{token}"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    plain = gui.eventually(lambda: next((w[0] for w in gui.edge_editor_windows()), None), "The plain window did not open")
+    gui.eventually(lambda: not gui.fullscreen(plain), "A plain window measured as fullscreen",
+                   detail=lambda: gui.window_geometry(plain))
+    gui.checked(gui.post_message(plain, 0x0010, 0, 0))
+    gui.eventually(lambda: gui.edge_process_count(str(profile)) == 0, "Edge did not exit", seconds=20)
+    assert finish(start_app(app)) == 0
+    windows = gui.edge_editor_windows()
+    assert len(windows) == 1, windows
+    gui.eventually(lambda: gui.fullscreen(windows[0][0]), "The launch after a plain window was not fullscreen",
+                   detail=lambda: gui.window_geometry(windows[0][0]))
+
+
 def launcher_routes(folder):
     """build/launcher.exe: concurrency, restore, profile isolation, protocol upgrade, failure report."""
     node = shutil.which("node")
@@ -110,6 +133,8 @@ def launcher_routes(folder):
         handle = windows[0][0]
         assert server_pid(43131), "The launcher did not start the server"
         assert not (app / ".work/launch.log").exists()
+        gui.eventually(lambda: gui.fullscreen(handle), "The launcher did not open the editor fullscreen",
+                       detail=lambda: gui.window_geometry(handle))
         # A minimized window is restored, not duplicated.
         gui.show_window(handle, 6)
         gui.eventually(lambda: gui.iconic(handle), "Owned test window did not minimize")
@@ -120,6 +145,8 @@ def launcher_routes(folder):
         assert finish(start_app(other)) == 0
         assert len(gui.edge_editor_windows()) == 2, gui.edge_editor_windows()
         assert handle in [w[0] for w in gui.edge_editor_windows()]
+        close_editors(profiles)
+        windowed_profile_still_launches_fullscreen(app, 43131, "edge-desktop-exe-app")
         close_editors(profiles)
         # A leftover server of an older protocol with no window is replaced (via the PowerShell route).
         upgrade = make_tree(folder, "upgrade-app", 43133, powershell=True, launcher=True)
@@ -215,6 +242,8 @@ def child(folder, expected_desktop):
     handle = results[0]["handle"]
     assert handle and results[1]["handle"] == handle, results
     assert counter.read_text() == "launch\n", "Duplicate browser launch"
+    gui.eventually(lambda: gui.fullscreen(handle), "The PowerShell route did not open the editor fullscreen",
+                   detail=lambda: gui.window_geometry(handle))
     with urllib.request.urlopen("http://127.0.0.1:43130/health", timeout=3) as response:
         assert json.load(response)["app"] == "minimal-editor-v0", "Real server was not started"
 

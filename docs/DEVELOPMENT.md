@@ -15,6 +15,7 @@ AIと独立して一人で文章を書くための、設定機能すら持たな
 この PC では **Win → minimal-editor → Enter**。本文が直接開き、自動で保存される。
 Edge のアプリウィンドウ（タブ・アドレスバー無し）が開く。裏で小さな Node のサーバー（127.0.0.1 のみ）が動く。
 すでに開いている場合は、そのウィンドウに戻る。設定画面はない。
+窓は全画面で開く（Edge の `--start-fullscreen`。`scripts/launcher.rs` と `scripts/server.mjs` の `openEdge` が渡す。すでに窓がある間の起動は前面に出すだけ）。
 
 起動の経路: スタートメニューの `minimal-editor.lnk` → `wscript.exe scripts\app.vbs` → `build\launcher.exe`（`scripts/launcher.rs`、`scripts/build-launcher.ps1` で作る）。窓の検出・サーバーの起動・Edge の起動を PowerShell 無しで行う。`build/launcher.exe` が無い環境（clone 直後）では `app.vbs` が `launch-editor.ps1`（→ `focus-editor.ps1`・`bootstrap.mjs`）を呼ぶ。同じ結果で、遅いだけ。ランチャーは、`server.json` が無い・古い protocol のサーバーが残っている等の例外を `launch-editor.ps1` に任せるので、サーバーの入れ替えの規則は `bootstrap.mjs` / `upgrade-server.ps1` だけが持つ。サーバーの protocol を上げるときは `launcher.rs`・`bootstrap.mjs`・`server.mjs` の3か所を合わせる（`tests/launcher-source.test.mjs` が検査する）。
 

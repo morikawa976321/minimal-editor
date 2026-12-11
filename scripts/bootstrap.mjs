@@ -29,4 +29,4 @@ const comparison=process.argv.includes('--compare');
 if(comparison)fs.writeFileSync(path.join(root,'比較.html'),comparisonHtml(config.port,config.token));
 if(!process.argv.includes('--no-open'))await openEdge(comparison
   ?`http://127.0.0.1:${config.port}/?token=${config.token}`
-  :`http://127.0.0.1:${config.port}/editor#${config.token}`);
+  :`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:!comparison});

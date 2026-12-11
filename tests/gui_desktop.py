@@ -54,6 +54,10 @@ class ExtendedLimits(C.Structure):
 CALLBACK = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
 
 
+class MonitorInfo(C.Structure):
+    _fields_ = [("size", W.DWORD), ("monitor", W.RECT), ("work", W.RECT), ("flags", W.DWORD)]
+
+
 def bind(dll, name, result, args):
     fn = getattr(dll, name)
     fn.restype, fn.argtypes = result, args
@@ -73,6 +77,10 @@ get_pid = bind(U, "GetWindowThreadProcessId", W.DWORD, [W.HWND, C.POINTER(W.DWOR
 visible = bind(U, "IsWindowVisible", W.BOOL, [W.HWND])
 iconic = bind(U, "IsIconic", W.BOOL, [W.HWND])
 show_window = bind(U, "ShowWindow", W.BOOL, [W.HWND, C.c_int])
+get_window_rect = bind(U, "GetWindowRect", W.BOOL, [W.HWND, C.POINTER(W.RECT)])
+get_window_long = bind(U, "GetWindowLongW", C.c_long, [W.HWND, C.c_int])
+monitor_from_window = bind(U, "MonitorFromWindow", W.HANDLE, [W.HWND, W.DWORD])
+get_monitor_info = bind(U, "GetMonitorInfoW", W.BOOL, [W.HANDLE, C.POINTER(MonitorInfo)])
 post_message = bind(U, "PostMessageW", W.BOOL, [W.HWND, W.UINT, W.WPARAM, W.LPARAM])
 create_job = bind(K, "CreateJobObjectW", W.HANDLE, [C.c_void_p, W.LPCWSTR])
 set_job = bind(K, "SetInformationJobObject", W.BOOL,
@@ -136,6 +144,26 @@ def edge_editor_windows():
     return found
 
 
+def window_geometry(hwnd):
+    """(window rect, monitor rect, has title bar) of a window, for fullscreen() and for failure messages."""
+    rect = W.RECT()
+    checked(get_window_rect(hwnd, C.byref(rect)))
+    info = MonitorInfo()
+    info.size = C.sizeof(info)
+    checked(get_monitor_info(monitor_from_window(hwnd, 2), C.byref(info)))  # MONITOR_DEFAULTTONEAREST
+    box = lambda r: (r.left, r.top, r.right, r.bottom)
+    return box(rect), box(info.monitor), bool(get_window_long(hwnd, -16) & 0x00C00000)  # GWL_STYLE, WS_CAPTION
+
+
+def fullscreen(hwnd):
+    """True when the window has no title bar and covers its whole monitor, taskbar included.
+    Edge's fullscreen window is 1px short at the bottom (3072x1727 on a 3072x1728 monitor), hence the 2px slack."""
+    window, monitor, captioned = window_geometry(hwnd)
+    covers = (window[0] <= monitor[0] + 2 and window[1] <= monitor[1] + 2
+              and window[2] >= monitor[2] - 2 and window[3] >= monitor[3] - 2)
+    return covers and not captioned
+
+
 def console_windows_visible():
     """True while any visible console window exists (a launcher flashing a console)."""
     return any(w["visible"] and w["class"] in ("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "PseudoConsoleWindow")
@@ -157,14 +185,14 @@ def editors():
     return [w for w in all_windows if w["class"].startswith("MinimalEditorNativeV0-")]
 
 
-def eventually(predicate, message, seconds=8):
+def eventually(predicate, message, seconds=8, detail=None):
     until = time.monotonic() + seconds
     while time.monotonic() < until:
         result = predicate()
         if result:
             return result
         time.sleep(0.04)
-    raise AssertionError(message + ": " + repr(windows()))
+    raise AssertionError(message + ": " + repr(detail() if detail else windows()))
 
 
 def child(folder, expected_desktop):

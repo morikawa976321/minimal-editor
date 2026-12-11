@@ -89,11 +89,12 @@ export const edge=path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files
 // SW_HIDE suppresses native's first ShowWindow too, leaving an invisible lock owner.
 // The separate Node helper still uses windowsHide:true in bootstrap.mjs.
 export function startProcess(exe,args){return new Promise((resolve,reject)=>{const child=spawn(exe,args,{cwd:root,detached:true,stdio:'ignore',windowsHide:false});child.once('error',reject);child.once('spawn',()=>{child.unref();resolve()})})}
-export function openEdge(url){return startProcess(edge,['--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
+// The editor opens fullscreen; the comparison page does not. launcher.rs passes the same flag.
+export function openEdge(url,{fullscreen=false}={}){return startProcess(edge,['--disable-gpu',...(fullscreen?['--start-fullscreen']:[]),'--no-first-run','--no-default-browser-check','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const config=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json'),'utf8'));
   const server=createEditorServer({...config,launch:async kind=>{
-    if(kind==='web')await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`);
+    if(kind==='web')await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:true});
     if(kind==='native')await startProcess(path.join(root,'build/native.exe'),[]);
     if(kind==='tk')await startProcess(config.pythonw,[path.join(root,'prototypes/tk/editor.py')]);
   }});
