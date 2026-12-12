@@ -21,7 +21,7 @@ Edge は専用プロファイル `.work/edge-profile`（普段の Edge とは別
 起動の経路: スタートメニューの `minimal-editor.lnk` → `wscript.exe scripts\app.vbs` → `build\launcher.exe`（`scripts/launcher.rs`、`scripts/build-launcher.ps1` で作る）。窓の検出・サーバーの起動・Edge の起動を PowerShell 無しで行う。`build/launcher.exe` が無い環境（clone 直後）では `app.vbs` が `launch-editor.ps1`（→ `focus-editor.ps1`・`bootstrap.mjs`）を呼ぶ。同じ結果で、遅いだけ。ランチャーは、`server.json` が無い・古い protocol のサーバーが残っている等の例外を `launch-editor.ps1` に任せるので、サーバーの入れ替えの規則は `bootstrap.mjs` / `upgrade-server.ps1` だけが持つ。サーバーの protocol を上げるときは `launcher.rs`・`bootstrap.mjs`・`server.mjs` の3か所を合わせる（`tests/launcher-source.test.mjs` が検査する）。
 
 本文は `data/web.txt` と `data/memos/<ID>.txt`（UTF-8）、一覧は `data/index.json`。バックアップ・履歴・保存失敗時の復元用コピーを保持する。
-切替時にネイティブ版の14件を移した。移行前のブラウザ版の一式は `data/web-adoption/2026-12-07/web-before/`。ネイティブ版の原稿（`data/native-next/`、切替時点のもの）は Git 管理外のファイルとして手元に残してあり、どのコードからも読まれない。
+切替時にネイティブ版の14件を移した。移行前のブラウザ版の一式は `data/web-adoption/2026-12-07/web-before/`。ネイティブ版の原稿（`data/native-next/`、切替時点のもの）は Git 管理外のファイルとして手元に残してあり、どのコードからも読まれない。2台目の PC は 2026-12-12 に同じ移行をした（28件。[STATUS.md](STATUS.md) の同日の項）。
 
 旧C は `pythonw prototypes/tk/editor.py` で直接開く（A と C の比較ページ・`比較を開く.cmd`・`scripts/launch.vbs` は 2026-12-12 に削除した。`/api/launch` はその比較ページ専用の入口だったが、サーバーに残っている）。
 
