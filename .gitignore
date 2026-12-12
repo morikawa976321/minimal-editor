@@ -10,6 +10,5 @@ out*.json
 build/
 data/*
 !data/.gitkeep
-比較.html
 __pycache__/
 *.pyc

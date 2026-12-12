@@ -1,3 +1,15 @@
+# 2026-12-12 · 比較用ファイルを削除、削除後の最初の起動が失敗した
+
+本人の依頼「比較用のファイルも不要」。
+
+Git 管理下: `比較を開く.cmd`・`scripts/launch.vbs`・`prototypes/compare.template.html` を削除した（比較ページとその入口。A と C の比較用で、Aを採用した 2026-10 の時点で日常の入口からは外れていた）。ページを出していた `scripts/server.mjs` の `/` ルートと `comparisonHtml`、`scripts/bootstrap.mjs` の `--compare`、`tests/web-ui.mjs` の比較ページの検査（末尾13行と、レポートの `file_launcher`）、`tests/server-upgrade.test.mjs` の `comparisonHtml` の代役、`.gitignore` の `比較.html` を外した。Git 管理外の生成物 `比較.html` も消した。`比較を開く.cmd` にあった未コミットの変更はインデントの空白だけで、一緒に消えた。
+
+残したもの: `/api/launch`（`web`・`tk` を起動する入口）。呼び出し元だった比較ページは無くなったので、今は呼ぶものが無い。旧C（`prototypes/tk/editor.py`）とその試験も残した。`pythonw prototypes/tk/editor.py` で直接開ける。`scripts/install-shortcut.ps1` の `launch.vbs` の記述は、旧ショートカットの引数を文字列で見分けるためのもので、ファイルは開かないので残した。
+
+検証: Node の試験16件が合格。`tests/web-ui.mjs`（非表示の Edge）が合格。
+
+起動の失敗（本人の画面で確認）: 削除後の最初の Win キー起動が「The browser editor could not start」で失敗した。原因は私が `.work/` ごと `server.json`（トークン）を消したこと。2026-12-10 から動いていたサーバー（pid 31992）は古いトークンをメモリに持っているので、起動処理が新しく作られたトークンで `/api/status` を呼ぶと 401 になり、「サーバーがいない」と判断して新しいサーバーを立てようとしてポート 43127 の使用中（EADDRINUSE）で失敗した（`.work/launch.log`・`.work/server.log`）。教訓: `.work/server.json` を消すときは、先に動いているサーバーを止める。対処はそのサーバーを止めること。本人の承認待ち。
+
 # 2026-12-12 · ネイティブ版を削除、作業フォルダを 3.7GB から 7MB へ
 
 本人の依頼（容量の内訳調査に続けて「ネイティブ版関連のものはすべて消して」「テスト残骸もすべて消して」「消せるものを消して」、Git 管理下の削除は「はい、削除」）。

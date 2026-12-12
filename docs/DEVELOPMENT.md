@@ -22,7 +22,7 @@ Edge のアプリウィンドウ（タブ・アドレスバー無し）が開く
 本文は `data/web.txt` と `data/memos/<ID>.txt`（UTF-8）、一覧は `data/index.json`。バックアップ・履歴・保存失敗時の復元用コピーを保持する。
 切替時にネイティブ版の14件を移した。移行前のブラウザ版の一式は `data/web-adoption/2026-12-07/web-before/`。ネイティブ版の原稿（`data/native-next/`、切替時点のもの）は Git 管理外のファイルとして手元に残してあり、どのコードからも読まれない。
 
-旧Cは `比較を開く.cmd`（A と C の比較ページ）から開ける。
+旧C は `pythonw prototypes/tk/editor.py` で直接開く（A と C の比較ページ・`比較を開く.cmd`・`scripts/launch.vbs` は 2026-12-12 に削除した。`/api/launch` はその比較ページ専用の入口だったが、サーバーに残っている）。
 
 | V0 | 入力欄 | 本文 |
 |---|---|---|
@@ -42,6 +42,5 @@ pwsh -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1
 起動を速くするランチャーは任意: `pwsh -ExecutionPolicy Bypass -File scripts/build-launcher.ps1`（Rust が要る。`build/launcher.exe` は Git 対象外）。
 
 `install-shortcut.ps1` はスタートメニューに `minimal-editor.lnk` を1個作る。旧比較用 `Minimal Editor.lnk` がこのリポジトリのものと確認できた場合だけ置き換える。
-比較ページは `node scripts/bootstrap.mjs --compare`（A と C）。
 ブラウザ版と旧C の再現試験は `scripts/test.ps1`。起動時間の前後比較は `tests/launch_bench.py`（非表示デスクトップで `scripts/app.vbs` を実際に走らせ、冷えた状態・サーバー稼働中・最小化した窓の3状態を測る）。GUI は非表示、テスト本文は `.work` に隔離。`tests/gui_desktop.py` は非表示デスクトップの試験が共有する Win32 の補助関数。
 測定条件と限界は [検証記録](verification.md)、判断は [判断ログ](decisions.md) を参照。

@@ -31,9 +31,6 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
     if(req.method==='GET'&&url.pathname==='/editor'){
       res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,'prototypes/web/editor.html')));return
     }
-    if(req.method==='GET'&&url.pathname==='/'&&url.searchParams.get('token')===token){
-      res.setHeader('Content-Type','text/html; charset=utf-8');res.end(comparisonHtml(port,token));return
-    }
     if(req.headers.authorization!==`Bearer ${token}`){send(res,401,{error:'Unauthorized'});return}
     try{
       const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4*1024*1024){send(res,413,{error:'Too large'});return}chunks.push(chunk)}
@@ -83,13 +80,12 @@ export function createEditorServer({port=43127,token,dataDir=path.join(root,'dat
   });
   return server;
 }
-export function comparisonHtml(port,token){return fs.readFileSync(path.join(root,'prototypes/compare.template.html'),'utf8').replaceAll('__PORT__',String(port)).replaceAll('__TOKEN__',token)}
 export const edge=path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Microsoft/Edge/Application/msedge.exe');
 // All targets here are GUI-subsystem executables (Edge, pythonw).
 // SW_HIDE would suppress a GUI program's first ShowWindow too (it left the removed native edition as an invisible lock owner).
 // The separate Node helper still uses windowsHide:true in bootstrap.mjs.
 export function startProcess(exe,args){return new Promise((resolve,reject)=>{const child=spawn(exe,args,{cwd:root,detached:true,stdio:'ignore',windowsHide:false});child.once('error',reject);child.once('spawn',()=>{child.unref();resolve()})})}
-// The editor opens fullscreen; the comparison page does not. launcher.rs passes the same flag.
+// The editor opens fullscreen (launcher.rs passes the same flag).
 export function openEdge(url,{fullscreen=false}={}){return startProcess(edge,['--disable-gpu',...(fullscreen?['--start-fullscreen']:[]),'--no-first-run','--no-default-browser-check','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const config=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json'),'utf8'));

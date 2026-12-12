@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {root,comparisonHtml,openEdge} from './server.mjs';
+import {root,openEdge} from './server.mjs';
 const work=path.join(root,'.work');fs.mkdirSync(work,{recursive:true});
 const configPath=path.join(work,'server.json');
 let config;
@@ -25,8 +25,4 @@ if(!running||running.protocol!==5){
   let ok=false;for(let i=0;i<50;i++){await new Promise(r=>setTimeout(r,100));if((await status())?.protocol===5){ok=true;break}}
   if(!ok)throw Error('Local server failed; see .work/server.log');
 }
-const comparison=process.argv.includes('--compare');
-if(comparison)fs.writeFileSync(path.join(root,'比較.html'),comparisonHtml(config.port,config.token));
-if(!process.argv.includes('--no-open'))await openEdge(comparison
-  ?`http://127.0.0.1:${config.port}/?token=${config.token}`
-  :`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:!comparison});
+if(!process.argv.includes('--no-open'))await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:true});

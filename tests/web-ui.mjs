@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
-import {edge,root,comparisonHtml} from '../scripts/server.mjs';
+import {edge,root} from '../scripts/server.mjs';
 const dir=fs.mkdtempSync(path.join(root,'.work/web-ui-')),port=43129,token='browser-test-token';
 let server,browser,ws;
 function killBrowser(){if(browser&&browser.exitCode===null)spawnSync('taskkill',['/PID',String(browser.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'})}
@@ -283,20 +283,7 @@ try{
   assert.ok(fs.readdirSync(history).some(name=>fs.readFileSync(path.join(history,name),'utf8')==='捨てる下書き'));
   assert.equal((await getCatalog()).memos.length,1);
   stage('blank text and discard passed');
-  await cdp('Page.navigate',{url:`http://127.0.0.1:${port}/?token=${token}`});
-  await waitFor(()=>evaluate('!!document.querySelector(".best")'));
-  await evaluate('document.querySelector(".best").click();document.querySelector(".reason button").click()');
-  assert.ok((await evaluate('document.querySelector("#result").value')).includes('選択: A · Edge'));
-  assert.ok((await evaluate('document.querySelector("#result").value')).includes('致命的な問題 — 入力'));
-  await cdp('Emulation.setDeviceMetricsOverride',{width:1100,height:800,deviceScaleFactor:1,mobile:false});
-  const comparison=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(dir,'comparison.png'),Buffer.from(comparison.data,'base64'));
-  fs.writeFileSync(path.join(dir,'compare.html'),comparisonHtml(port,token));
-  await cdp('Page.navigate',{url:'file:///'+path.join(dir,'compare.html').replaceAll('\\','/')});
-  await waitFor(()=>evaluate('!!document.querySelector(".launch")'));
-  await evaluate('document.querySelector(".launch").click()');
-  await new Promise(r=>setTimeout(r,400));
-  assert.equal(await evaluate('document.querySelector("#status").textContent'),'');
-  const report={passed:true,characters:[...text].length,ready_ms:+readyMs.toFixed(2),insert_and_save_ms:+insertionMs.toFixed(2),long_draft_key_dispatch_median_ms:+keyMs[10].toFixed(2),long_draft_key_dispatch_p95_ms:+keyMs[18].toFixed(2),quiet_save_with_unsaved_close_guard:true,cdp_composition:true,force_kill_and_recovery:true,response_loss_recovery:true,file_launcher:true,artifacts:dir};
+  const report={passed:true,characters:[...text].length,ready_ms:+readyMs.toFixed(2),insert_and_save_ms:+insertionMs.toFixed(2),long_draft_key_dispatch_median_ms:+keyMs[10].toFixed(2),long_draft_key_dispatch_p95_ms:+keyMs[18].toFixed(2),quiet_save_with_unsaved_close_guard:true,cdp_composition:true,force_kill_and_recovery:true,response_loss_recovery:true,artifacts:dir};
   fs.writeFileSync(path.join(dir,'result.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
 }finally{
   if(ws)ws.close();

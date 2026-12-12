@@ -10,7 +10,7 @@ const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const fixture=protocol=>`import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import{fileURLToPath}from'node:url';
 export const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-export function comparisonHtml(){return ''} export function openEdge(){throw Error('Test must not launch GUI')}
+export function openEdge(){throw Error('Test must not launch GUI')}
 if(process.argv[1]===fileURLToPath(import.meta.url)){const c=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json')));http.createServer((q,s)=>{s.setHeader('Content-Type','application/json');s.end(JSON.stringify(q.url==='/health'?{app:'minimal-editor-v0',pid:process.pid}:{app:'minimal-editor-v0'${protocol?',protocol:'+protocol:''}}))}).listen(c.port,'127.0.0.1')}`;
 for(const oldProtocol of [undefined,2,3,4])test(`upgrade protocol ${oldProtocol??'legacy'} preserves active editor, rejects other process, replaces cold server with protocol 5`,{skip:process.platform!=='win32',timeout:60000},async()=>{
   const base=fs.mkdtempSync(path.join(repo,'.work/upgrade-test-'));
