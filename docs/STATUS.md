@@ -8,7 +8,7 @@ Git 管理下: `比較を開く.cmd`・`scripts/launch.vbs`・`prototypes/compar
 
 検証: Node の試験16件が合格。`tests/web-ui.mjs`（非表示の Edge）が合格。
 
-起動の失敗（本人の画面で確認）: 削除後の最初の Win キー起動が「The browser editor could not start」で失敗した。原因は私が `.work/` ごと `server.json`（トークン）を消したこと。2026-12-10 から動いていたサーバー（pid 31992）は古いトークンをメモリに持っているので、起動処理が新しく作られたトークンで `/api/status` を呼ぶと 401 になり、「サーバーがいない」と判断して新しいサーバーを立てようとしてポート 43127 の使用中（EADDRINUSE）で失敗した（`.work/launch.log`・`.work/server.log`）。教訓: `.work/server.json` を消すときは、先に動いているサーバーを止める。対処はそのサーバーを止めること。本人の承認待ち。
+起動の失敗（本人の画面で確認）: 削除後の最初の Win キー起動が「The browser editor could not start」で失敗した。原因は私が `.work/` ごと `server.json`（トークン）を消したこと。2026-12-10 から動いていたサーバー（pid 31992）は古いトークンをメモリに持っているので、起動処理が新しく作られたトークンで `/api/status` を呼ぶと 401 になり、「サーバーがいない」と判断して新しいサーバーを立てようとしてポート 43127 の使用中（EADDRINUSE）で失敗した（`.work/launch.log`・`.work/server.log`）。教訓: `.work/server.json` を消すときは、先に動いているサーバーを止める。対処: 本人の承認（「はい、止める」）を得てそのサーバー（pid 31992、`/health` と命令行で確認済み）を止め、`node scripts/bootstrap.mjs --no-open` で新しいサーバーを立てた。新しいトークンで `/api/status` が 200（protocol 5）、`/editor` が 200。窓を出す Win キー起動そのものは本人の画面を奪うので試していない（本人の確認待ち）。`.work/server.log` は追記式なので、失敗時の EADDRINUSE の行が先頭に残っている。
 
 # 2026-12-12 · ネイティブ版を削除、作業フォルダを 3.7GB から 7MB へ
 
