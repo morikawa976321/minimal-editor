@@ -1129,3 +1129,20 @@ astra の判断として、空白・タブ・改行だけの本文も空とみ�
 ### 本人待ち
 
 なし。
+
+## 2026-12-12 · Edge のプロファイルの同期（サインイン）を止める
+
+本人の指摘:
+
+> edgeとプロファイルが共有されるのも邪魔くさいのでどうにかしたい
+
+**親の判断**: 起動引数に `--disable-features=msImplicitSignin` を足す（`--disable-component-update` に続く2つ目）。
+- 訂正: 直前の判断（「Edge のプロファイルの肥大を止める」）で「すでに普段の Edge とは共有していない」と書いたのは不正確。フォルダは別だが、自動サインインと同期で本人の普段の Edge のデータが入っていた。
+- 実測: `--disable-sync` だけではサインインは残る。`msImplicitSignin` を止めるとサインインも同期も起きない。単独で足りる。
+- 捨てた案: `--disable-sync` の併用（効果が無く引数が増えるだけ）。レジストリのポリシー（`BrowserSignin`・`SyncDisabled`）での封じ込め（レジストリの永続変更は AGENTS.md で禁止）。`--guest`・`--inprivate`（窓の保存先が一時になり、保存失敗時の退避が `localStorage` にあるので危ない。未試験）。
+
+覆る条件: Edge の更新で `msImplicitSignin` の名前が変わったとき（古い名前は黙って無視されるので、サインインが戻る）。確かめ方は `.work/edge-profile/Default/Preferences` に `account_info` があるか。
+
+### 本人待ち
+
+なし。窓を閉じてもらってから、溜まった古いプロファイルを消す。

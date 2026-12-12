@@ -1,3 +1,13 @@
+# 2026-12-12 · Edge のプロファイルが普段の Edge と同期されるのを止めた
+
+本人の指摘「edgeとプロファイルが共有されるのも邪魔くさいのでどうにかしたい」。直前の項で私は「共有していない」と書いたが、不正確だった。フォルダは別だが、Edge が Windows のアカウントで自動サインインし（`Preferences` に `account_info`、`sync.has_setup_completed=true`、拡張・パスワード・履歴・ブックマークの同期が有効）、本人の普段の Edge から拡張（Ghostery）などが運ばれていた。起動直後に「Welcome to Ghostery」のタブが開いたのもこれ。
+
+対処: 起動引数に `--disable-features=msImplicitSignin` を足した（`scripts/launcher.rs` の `open_edge`、`scripts/server.mjs` の `openEdge`。`build/launcher.exe` を作り直した）。機能名は `msedge.dll` の文字列から探した。非表示 Edge の新品プロファイルで測った（`--disable-component-update` 付き・45〜60秒）: `--disable-sync` だけ → サインインされる（同期だけ止まる）、`--disable-features=msImplicitSignin` を足す → `account_info` なし・`Local State` にユーザー名なし。この機能だけでも同じ（12.9MB）だったので `--disable-sync` は足していない。実ランチャーで開いた窓付きの試験プロファイルも、旧引数ではすべてサインインされ、新引数では（試験が意図的に引数無しで開く「普通の窓」を除き）サインインされなかった。
+
+検証: ランチャーの単体試験5件、`tests/edge_desktop.py` が合格。
+
+未確認: 長期（数週間）の増え方。今開いている窓は古い引数で起動しているので、閉じて次に起動したときから効く。溜まった同期済みのプロファイルは窓を閉じてから消す（原稿は入っていない。本人の了承済み）。
+
 # 2026-12-12 · Edge のプロファイルが太らないようにした
 
 本人の指摘「ただのエディターのためだけに数百MBがついてくるのは許容しがたい」。

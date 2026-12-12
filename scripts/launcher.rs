@@ -280,14 +280,17 @@ fn start_server(root: &Path, work: &Path) -> Result<Child, String> {
 
 fn open_edge(edge: &Path, profile: &Path, port: u16, token: &str) -> Result<(), String> {
     Command::new(edge)
-        // --disable-component-update: without it Edge downloads its own ML models and caches into the
-        // profile (50MB in the first minute, hundreds of MB over weeks); with it a fresh profile stays ~13MB.
+        // The last two keep this profile a bare local one. Without --disable-component-update Edge downloads
+        // its own ML models and caches into it (50MB in the first minute, hundreds of MB over weeks).
+        // Without --disable-features=msImplicitSignin Edge signs the profile in with the Windows account and
+        // syncs the user's extensions, passwords and history into it. With both a fresh profile stays ~13MB.
         .args([
             "--disable-gpu",
             "--start-fullscreen",
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-component-update",
+            "--disable-features=msImplicitSignin",
         ])
         .arg(format!("--user-data-dir={}", profile.display()))
         .arg(format!("--app=http://127.0.0.1:{port}/editor#{token}"))

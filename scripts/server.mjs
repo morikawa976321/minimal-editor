@@ -86,7 +86,7 @@ export const edge=path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files
 // The separate Node helper still uses windowsHide:true in bootstrap.mjs.
 export function startProcess(exe,args){return new Promise((resolve,reject)=>{const child=spawn(exe,args,{cwd:root,detached:true,stdio:'ignore',windowsHide:false});child.once('error',reject);child.once('spawn',()=>{child.unref();resolve()})})}
 // The editor opens fullscreen (launcher.rs passes the same flag).
-export function openEdge(url,{fullscreen=false}={}){return startProcess(edge,['--disable-gpu',...(fullscreen?['--start-fullscreen']:[]),'--no-first-run','--no-default-browser-check','--disable-component-update','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
+export function openEdge(url,{fullscreen=false}={}){return startProcess(edge,['--disable-gpu',...(fullscreen?['--start-fullscreen']:[]),'--no-first-run','--no-default-browser-check','--disable-component-update','--disable-features=msImplicitSignin','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const config=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json'),'utf8'));
   const server=createEditorServer({...config,launch:async kind=>{
