@@ -1,3 +1,15 @@
+# 2026-12-12 · Edge のプロファイルが太らないようにした
+
+本人の指摘「ただのエディターのためだけに数百MBがついてくるのは許容しがたい」。
+
+原因: エディターの窓は専用プロファイル `.work/edge-profile`（普段の Edge とは別）で開く。Edge は起動すると部品更新で機械学習モデル・辞書・キャッシュを取ってきてそこへ溜める。消す前の661MBは、`ProvenanceData` 169MB（モデル1個）、`component_crx_cache` 200MB、拡張 83MB、その他だった。エディターの原稿はここに無い（`data/`）。
+
+対処: 起動引数に `--disable-component-update` を足した（`scripts/launcher.rs` の `open_edge`、`scripts/server.mjs` の `openEdge`）。`build/launcher.exe` を作り直した。非表示 Edge の新品プロファイル3つで90秒測った: 足さない場合は 50MB から 69MB へ増え続け（`component_crx_cache` 18.7MB・`Edge Entity Extraction` 17.7MB 等）、足した場合は 13.2MB→17.3MB（増えたのは主に起動時の計測ログ）、さらに `--disable-background-networking --disable-sync --disable-extensions --disable-default-apps` を足しても 12.5MB で差は1MB 程度だったので、足したのは1つだけ。
+
+検証: ランチャーの単体試験5件、Node の試験16件、`tests/edge_desktop.py`（非表示 desktop の実 Edge と実ランチャー）が合格。
+
+未確認: 長期の増え方（測ったのは90秒）。すでに開いている窓は古い引数で起動したものなので、閉じて次に起動したときから効く。それまでに溜まった約50〜70MB のプロファイルは、窓を閉じてから消す（原稿は入っていない）。
+
 # 2026-12-12 · 比較用ファイルを削除、削除後の最初の起動が失敗した
 
 本人の依頼「比較用のファイルも不要」。
