@@ -286,7 +286,7 @@ fn open_edge(edge: &Path, profile: &Path, port: u16, token: &str) -> Result<(), 
         // syncs the user's extensions, passwords and history into it. With both a fresh profile stays ~13MB.
         .args([
             "--disable-gpu",
-            "--start-fullscreen",
+            "--start-maximized",
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-component-update",

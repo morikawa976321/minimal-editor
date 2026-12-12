@@ -85,12 +85,12 @@ export const edge=path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files
 // SW_HIDE would suppress a GUI program's first ShowWindow too (it left the removed native edition as an invisible lock owner).
 // The separate Node helper still uses windowsHide:true in bootstrap.mjs.
 export function startProcess(exe,args){return new Promise((resolve,reject)=>{const child=spawn(exe,args,{cwd:root,detached:true,stdio:'ignore',windowsHide:false});child.once('error',reject);child.once('spawn',()=>{child.unref();resolve()})})}
-// The editor opens fullscreen (launcher.rs passes the same flag).
-export function openEdge(url,{fullscreen=false}={}){return startProcess(edge,['--disable-gpu',...(fullscreen?['--start-fullscreen']:[]),'--no-first-run','--no-default-browser-check','--disable-component-update','--disable-features=msImplicitSignin','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
+// The editor opens maximized, a normal window filling the screen (launcher.rs passes the same flag).
+export function openEdge(url,{maximized=false}={}){return startProcess(edge,['--disable-gpu',...(maximized?['--start-maximized']:[]),'--no-first-run','--no-default-browser-check','--disable-component-update','--disable-features=msImplicitSignin','--user-data-dir='+path.join(root,'.work/edge-profile'),'--app='+url])}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const config=JSON.parse(fs.readFileSync(path.join(root,'.work/server.json'),'utf8'));
   const server=createEditorServer({...config,launch:async kind=>{
-    if(kind==='web')await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:true});
+    if(kind==='web')await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{maximized:true});
     if(kind==='tk')await startProcess(config.pythonw,[path.join(root,'prototypes/tk/editor.py')]);
   }});
   server.listen(config.port,'127.0.0.1');

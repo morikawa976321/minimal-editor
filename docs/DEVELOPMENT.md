@@ -15,7 +15,7 @@ AIと独立して一人で文章を書くための、設定機能すら持たな
 この PC では **Win → minimal-editor → Enter**。本文が直接開き、自動で保存される。
 Edge のアプリウィンドウ（タブ・アドレスバー無し）が開く。裏で小さな Node のサーバー（127.0.0.1 のみ）が動く。
 すでに開いている場合は、そのウィンドウに戻る。設定画面はない。
-窓は全画面で開く（Edge の `--start-fullscreen`。`scripts/launcher.rs` と `scripts/server.mjs` の `openEdge` が渡す。すでに窓がある間の起動は前面に出すだけ）。
+窓は最大化で開く（Edge の `--start-maximized`。タイトルバー・タスクバーは残り、画面いっぱいに広がる通常の窓。`scripts/launcher.rs` と `scripts/server.mjs` の `openEdge` が渡す。前回通常サイズで閉じていても最大化で開く。すでに窓がある間の起動は前面に出すだけ）。
 Edge は専用プロファイル `.work/edge-profile`（普段の Edge とは別フォルダ）を使う。ただし起動引数が無いと、Edge が Windows のアカウントで自動サインインし、同期で普段の Edge の拡張・パスワード・履歴・ブックマークをこのプロファイルへ持ってきて、さらに部品更新で機械学習モデルなどを取ってきて溜める（2026-12-12 に見たのは661MB。Ghostery の拡張も入っていた）。それを止めるため `--disable-component-update`（部品更新を止める）と `--disable-features=msImplicitSignin`（自動サインインを止める。サインインしなければ同期も始まらない）を付ける。付けると新品で約13MB・サインインなしで止まる（非表示 Edge で測った。長期の増え方は未測定）。付ける場所は `scripts/launcher.rs` の `open_edge` と `scripts/server.mjs` の `openEdge`。`tests/edge_desktop.py` が意図的に引数無しで開く「普通の窓」は、サインインされる側の対照になる。
 
 起動の経路: スタートメニューの `minimal-editor.lnk` → `wscript.exe scripts\app.vbs` → `build\launcher.exe`（`scripts/launcher.rs`、`scripts/build-launcher.ps1` で作る）。窓の検出・サーバーの起動・Edge の起動を PowerShell 無しで行う。`build/launcher.exe` が無い環境（clone 直後）では `app.vbs` が `launch-editor.ps1`（→ `focus-editor.ps1`・`bootstrap.mjs`）を呼ぶ。同じ結果で、遅いだけ。ランチャーは、`server.json` が無い・古い protocol のサーバーが残っている等の例外を `launch-editor.ps1` に任せるので、サーバーの入れ替えの規則は `bootstrap.mjs` / `upgrade-server.ps1` だけが持つ。サーバーの protocol を上げるときは `launcher.rs`・`bootstrap.mjs`・`server.mjs` の3か所を合わせる（`tests/launcher-source.test.mjs` が検査する）。

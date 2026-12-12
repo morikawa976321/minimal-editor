@@ -69,6 +69,7 @@ get_class = bind(U, "GetClassNameW", C.c_int, [W.HWND, W.LPWSTR, C.c_int])
 get_pid = bind(U, "GetWindowThreadProcessId", W.DWORD, [W.HWND, C.POINTER(W.DWORD)])
 visible = bind(U, "IsWindowVisible", W.BOOL, [W.HWND])
 iconic = bind(U, "IsIconic", W.BOOL, [W.HWND])
+zoomed = bind(U, "IsZoomed", W.BOOL, [W.HWND])
 show_window = bind(U, "ShowWindow", W.BOOL, [W.HWND, C.c_int])
 get_window_rect = bind(U, "GetWindowRect", W.BOOL, [W.HWND, C.POINTER(W.RECT)])
 get_window_long = bind(U, "GetWindowLongW", C.c_long, [W.HWND, C.c_int])
@@ -138,7 +139,7 @@ def edge_editor_windows():
 
 
 def window_geometry(hwnd):
-    """(window rect, monitor rect, has title bar) of a window, for fullscreen() and for failure messages."""
+    """(window rect, monitor rect, has title bar) of a window, for failure messages."""
     rect = W.RECT()
     checked(get_window_rect(hwnd, C.byref(rect)))
     info = MonitorInfo()
@@ -148,13 +149,10 @@ def window_geometry(hwnd):
     return box(rect), box(info.monitor), bool(get_window_long(hwnd, -16) & 0x00C00000)  # GWL_STYLE, WS_CAPTION
 
 
-def fullscreen(hwnd):
-    """True when the window has no title bar and covers its whole monitor, taskbar included.
-    Edge's fullscreen window is 1px short at the bottom (3072x1727 on a 3072x1728 monitor), hence the 2px slack."""
-    window, monitor, captioned = window_geometry(hwnd)
-    covers = (window[0] <= monitor[0] + 2 and window[1] <= monitor[1] + 2
-              and window[2] >= monitor[2] - 2 and window[3] >= monitor[3] - 2)
-    return covers and not captioned
+def maximized(hwnd):
+    """True when the window is in the maximized state: a normal window (title bar kept) filling its screen.
+    Not the same as fullscreen (F11), which drops the title bar and covers the taskbar."""
+    return bool(zoomed(hwnd))
 
 
 def console_windows_visible():

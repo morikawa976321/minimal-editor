@@ -25,4 +25,4 @@ if(!running||running.protocol!==5){
   let ok=false;for(let i=0;i<50;i++){await new Promise(r=>setTimeout(r,100));if((await status())?.protocol===5){ok=true;break}}
   if(!ok)throw Error('Local server failed; see .work/server.log');
 }
-if(!process.argv.includes('--no-open'))await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{fullscreen:true});
+if(!process.argv.includes('--no-open'))await openEdge(`http://127.0.0.1:${config.port}/editor#${config.token}`,{maximized:true});
