@@ -6,9 +6,9 @@
 
 AIと独立して一人で文章を書くための、設定機能すら持たないミニマルエディターを自作するプロジェクト(本人の構想 2026-10-14)。
 
-- 常時の規則: [AGENTS.md](../AGENTS.md)(権限・委譲先・判断の扱い・本人の基準)
-- 依頼: [docs/parent-session-prompt.md](parent-session-prompt.md)
-- 状態と再開の入口: docs/STATUS.md(親セッションが作る)
+- 作業ルール: [CLAUDE.md](../CLAUDE.md)。要件と設計の基準: [design.md](design.md)
+- 最初の依頼(2026-10-14、経緯の記録): [parent-session-prompt.md](parent-session-prompt.md)
+- 状態と再開の入口: STATUS.md(親セッションが作る)
 
 ## 使い方
 

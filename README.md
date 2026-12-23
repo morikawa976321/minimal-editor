@@ -55,6 +55,7 @@ Rust があれば `pwsh -ExecutionPolicy Bypass -File scripts/build-launcher.ps1
 
 ## 文書
 
+- [docs/design.md](docs/design.md) — 要件と設計の基準
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — 再構築、試験の走らせ方、旧版の扱い
 - [docs/shortcuts.md](docs/shortcuts.md) — キー操作の一覧
 
